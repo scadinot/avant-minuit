@@ -4,6 +4,8 @@ Jeu 3D de la nouvelle année : tu es la dernière fusée du feu d'artifice et tu
 
 **[Jouer en ligne](https://scadinot.github.io/avant-minuit/)**
 
+[![La fusée survole le fleuve enneigé, face à une montgolfière 2027 et à la grande horloge](capture.jpg)](https://scadinot.github.io/avant-minuit/)
+
 ## Lancer le jeu en local
 
 Les textures ne se chargent pas si `index.html` est ouvert par un double-clic. Il faut un petit serveur local :
