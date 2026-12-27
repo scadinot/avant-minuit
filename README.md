@@ -22,3 +22,7 @@ Puis ouvrir http://localhost:8127. Une connexion Internet est nécessaire pour c
 
 - [Three.js](https://threejs.org) r128, licence MIT
 - Textures [Poly Haven](https://polyhaven.com), licence CC0 : `sandstone_blocks_08`, `seaworn_sandstone_brick`, `snow_02`, `roof_slates_03`
+
+## Licence
+
+Code sous licence [MIT](LICENSE). Les textures restent sous licence CC0.
