@@ -62,7 +62,7 @@ page = remplace(page, '/* SCRIPT */', script);
 page = remplace(
   page,
   '<!DOCTYPE html>\n',
-  '<!DOCTYPE html>\n<!-- Fichier généré par build.mjs : modifier le dossier src, puis lancer « node build.mjs ». -->\n',
+  '<!DOCTYPE html>\n<!-- Fichier généré par build.mjs : modifier le dossier src, pas ce fichier. -->\n',
 );
 await writeFile(new URL('index.html', RACINE), page + '\n');
 console.log(`index.html généré (${Math.round(Buffer.byteLength(page) / 1024)} Ko)`);

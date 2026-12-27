@@ -24,7 +24,9 @@ Le code source est dans `src/`. Le fichier `index.html` est **généré** : il n
 node build.mjs
 ```
 
-Cette commande assemble les fichiers de `src/` en un seul `index.html`. Il faut Node 18 ou plus, sans rien d'autre à installer.
+Cette commande assemble les fichiers de `src/` en un seul `index.html`, pour essayer le jeu en local. Il faut Node 18 ou plus, sans rien d'autre à installer.
+
+À chaque push sur `main`, GitHub refait cette génération, enregistre `index.html` s'il a changé et met le site à jour. Il faut alors lancer `git pull` avant de continuer à travailler.
 
 | Fichier | Contenu |
 |---|---|

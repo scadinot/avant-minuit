@@ -1,0 +1,47 @@
+name: Générer index.html
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write # enregistrer index.html
+  pages: write # mettre le site à jour
+
+concurrency:
+  group: generer-index
+  cancel-in-progress: false
+
+jobs:
+  generer:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: main
+
+      - name: Générer index.html
+        run: node build.mjs
+
+      - name: Enregistrer index.html s'il a changé
+        id: envoi
+        run: |
+          git add index.html
+          if git diff --cached --quiet; then
+            echo "index.html est déjà à jour."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Régénère index.html"
+          git push origin HEAD:main
+          echo "change=oui" >> "$GITHUB_OUTPUT"
+
+      # Un envoi fait par ce workflow ne relance pas GitHub Pages : il faut le demander.
+      - name: Mettre le site à jour
+        if: steps.envoi.outputs.change == 'oui'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api --method POST "repos/$GITHUB_REPOSITORY/pages/builds"
