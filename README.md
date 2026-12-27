@@ -1,10 +1,10 @@
 # Avant minuit
 
-Jeu 3D de la nouvelle année : tu es la dernière fusée du feu d'artifice et tu dois remonter le fleuve jusqu'à la grande horloge avant minuit.
+Jeu 3D de la nouvelle année : tu es la dernière fusée du feu d'artifice et tu dois remonter la Seine, dans un Paris enneigé, jusqu'à la grande horloge avant minuit.
 
 **[Jouer en ligne](https://scadinot.github.io/avant-minuit/)**
 
-[![La fusée survole le fleuve enneigé, face à une montgolfière 2027 et à la grande horloge](capture.jpg)](https://scadinot.github.io/avant-minuit/)
+[![La fusée survole la Seine le long de Notre-Dame, face à la tour Eiffel illuminée et à la grande horloge](capture.jpg)](https://scadinot.github.io/avant-minuit/)
 
 ## Lancer le jeu en local
 
@@ -36,6 +36,9 @@ Cette commande assemble les fichiers de `src/` en un seul `index.html`, pour ess
 | `src/js/reglages.js` | durée, vitesse, limites du parcours |
 | `src/js/rendu.js`, `textures.js` | scène, lumières, outils de dessin des matières |
 | `src/js/ciel.js`, `eau.js`, `ville.js`, `facades.js`, `quais.js`, `horloge.js` | décor |
+| `src/js/berges.js` | bouquinistes, colonnes Morris, bancs, péniches |
+| `src/js/monuments.js` | tour Eiffel, Notre-Dame, Grand Palais, Invalides |
+| `src/js/ponts.js` | Pont Neuf, pont Alexandre III, pont des Arts |
 | `src/js/particules.js`, `fusee.js` | feux d'artifice, neige, fusée |
 | `src/js/parcours.js` | anneaux, étincelles et obstacles |
 | `src/js/son.js` | musique et bruitages |

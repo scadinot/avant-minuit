@@ -164,6 +164,7 @@ function rendReflet() {
   eau.visible = flocons.visible = false;
   matiereParticules.uniforms.h.value = echellePoints * echelleReflet;
   afficheTroncons([520, 330, 240][niveau], true);
+  afficheMonuments([520, 330, 240][niveau]);
   moteur.setRenderTarget(cibleReflet);
   moteur.render(scene, cameraReflet);
   eau.visible = flocons.visible = true;
@@ -173,6 +174,7 @@ function rendImage() {
   if (!niveau || nbRendus++ % 2 === 0) rendReflet();
   matiereParticules.uniforms.h.value = echellePoints;
   afficheTroncons([930, 700, 520][niveau]);
+  afficheMonuments([930, 700, 520][niveau]);
   if (!HDR) {
     moteur.setRenderTarget(null);
     moteur.render(scene, camera);

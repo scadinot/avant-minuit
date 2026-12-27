@@ -213,7 +213,8 @@ function points(p, c, mat) {
     }
   }
 }
-/* réverbères, arbres, guirlandes, glaces */
+/* réverbères, platanes, guirlandes, glaces */
+const PALETTE_GUIRLANDE = ['#ffc070', '#ff5a3c', '#fff0d8', '#58d8c4'].map(couleur);
 {
   const fut = new THREE.LatheGeometry(
     [
@@ -238,9 +239,9 @@ function points(p, c, mat) {
     c2 = [],
     p3 = [],
     c3 = [],
-    te = ['#ffc070', '#ff5a3c', '#fff0d8', '#58d8c4'].map(couleur),
+    te = PALETTE_GUIRLANDE,
     arb = [[], []];
-  /* arbre nu enneigé */
+  /* platane nu enneigé : écorce claire tachetée */
   const arbre = (gr) => {
     const r = generateur(gr),
       l = [],
@@ -266,13 +267,20 @@ function points(p, c, mat) {
         );
         br(f.clone(), q.clone().multiply(e), lg * (0.6 + r() * 0.2), ra * 0.56, n - 1);
       }
-    })(new Vecteur3(), new THREE.Quaternion(), 3.1, 0.26, 3);
+    })(new Vecteur3(), new THREE.Quaternion(), 4, 0.32, 3);
     const g = fusionne(l),
       N = g.attributes.normal,
       k = [];
     for (let i = 0; i < N.count; i++) {
       const s = borne((N.getY(i) - 0.12) * 2.4, 0, 1);
-      k.push(interpole(0.035, 0.6, s), interpole(0.026, 0.66, s), interpole(0.02, 0.74, s));
+      {
+        const tache = r() < 0.4 ? 0.45 : 1;
+        k.push(
+          interpole(0.15 * tache, 0.6, s),
+          interpole(0.13 * tache, 0.66, s),
+          interpole(0.085 * tache, 0.74, s),
+        );
+      }
     }
     g.setAttribute('color', new THREE.Float32BufferAttribute(k, 3));
     g.b = bouts;

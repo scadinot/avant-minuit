@@ -4,20 +4,20 @@
 <head>
 <meta charset="utf-8">
 <title>Avant minuit</title>
-<meta name="description" content="Pilote la dernière fusée du feu d’artifice et atteins la grande horloge avant les douze coups. Jeu 3D gratuit, dans le navigateur.">
+<meta name="description" content="Survole la Seine avec la dernière fusée du feu d’artifice et atteins la grande horloge avant les douze coups. Jeu 3D gratuit, dans le navigateur.">
 <meta property="og:type" content="website">
 <meta property="og:locale" content="fr_FR">
 <meta property="og:site_name" content="Avant minuit">
 <meta property="og:title" content="Avant minuit, le jeu 3D de la nouvelle année">
-<meta property="og:description" content="Pilote la dernière fusée du feu d’artifice et atteins la grande horloge avant les douze coups. Jeu 3D gratuit, dans le navigateur.">
+<meta property="og:description" content="Survole la Seine avec la dernière fusée du feu d’artifice et atteins la grande horloge avant les douze coups. Jeu 3D gratuit, dans le navigateur.">
 <meta property="og:url" content="https://scadinot.github.io/avant-minuit/">
 <meta property="og:image" content="https://scadinot.github.io/avant-minuit/partage.jpg">
 <meta property="og:image:type" content="image/jpeg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="Une fusée survole un fleuve enneigé, face à des montgolfières 2027 et à la grande horloge">
+<meta property="og:image:alt" content="Une fusée survole la Seine enneigée, face à la tour Eiffel illuminée et à la grande horloge">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="claude:search" content="Jeu de course en 3D sur le thème du Nouvel An. On pilote une fusée de feu d'artifice au-dessus d'un fleuve, entre des immeubles haussmanniens enneigés, dans un rendu nocturne réaliste, pour atteindre la grande horloge avant minuit et déclencher le bouquet final 2027. Anneaux, étincelles, ponts, montgolfières et bouchons de champagne à esquiver. Clavier, souris ou tactile.">
+<meta name="claude:search" content="Jeu de course en 3D sur le thème du Nouvel An. On pilote une fusée de feu d'artifice au-dessus de la Seine, dans un Paris enneigé (tour Eiffel, Notre-Dame, Grand Palais, Invalides), dans un rendu nocturne réaliste, pour atteindre la grande horloge avant minuit et déclencher le bouquet final 2027. Anneaux, étincelles, ponts, montgolfières et bouchons de champagne à esquiver. Clavier, souris ou tactile.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Josefin+Sans:wght@400;600;700&family=Limelight&display=swap">
 <style>
@@ -393,7 +393,7 @@ dl div {
 
 <section class="ecran" id="accueil"><div>
   <h1>Avant minuit</h1>
-  <p>Tu es la dernière fusée du feu d'artifice, et tu es en retard. Remonte le fleuve jusqu'à la grande horloge avant les douze coups.</p>
+  <p>Tu es la dernière fusée du feu d'artifice, et tu es en retard. Remonte la Seine jusqu'à la grande horloge avant les douze coups.</p>
   <p>Les anneaux accélèrent et font monter le multiplicateur. Les étincelles chargent le turbo et le bouquet final. Au quatrième choc, la mèche s'éteint.</p>
   <button class="feu" id="jouer">Allumer la mèche</button>
   <p class="touches" id="aide"></p>
@@ -866,6 +866,13 @@ scene.add(eau);
 const FIN_VILLE = LONGUEUR + 640,
   hasardVille = generateur(2027),
   pose = new THREE.Object3D();
+/* trouées entre les immeubles, où se dressent les monuments : s = rive, d = distance, l = demi-longueur */
+const TROUEES = [
+    { s: -1, d: 600, l: 66 },
+    { s: 1, d: 1560, l: 84 },
+    { s: -1, d: 2520, l: 58 },
+  ],
+  dansTrouee = (s, z) => TROUEES.some((t) => t.s === s && Math.abs(-z - t.d) < t.l + 13);
 const troncons = [],
   LONGUEUR_TRONCON = 240;
 function semis(geo, mat, liste, teintes, portee = 9999, reflet = true) {
@@ -903,7 +910,7 @@ const afficheTroncons = (portee, reflet) => {
   for (const troncon of troncons)
     troncon.m.visible =
       troncon.a < zCamera + 15 &&
-      troncon.b > zCamera - (niveau ? Math.min(portee, troncon.p) : portee) &&
+      troncon.b > zCamera - (niveau ? Math.min(portee, troncon.p) : Math.min(portee, troncon.p * 2.2)) &&
       !(niveau && reflet && !troncon.r);
 };
 function fusionne(pieces) {
@@ -1171,12 +1178,22 @@ const corps = [[], [], [], []],
   neigeBalcons = [],
   grilles = [],
   lucarnes = [],
-  neigeLucarnes = [];
+  neigeLucarnes = [],
+  tourelles = [[], [], [], []],
+  teintesTourelles = [[], [], [], []],
+  coupoles = [],
+  pointesCoupoles = [],
+  stores = [],
+  teintesStores = [];
+const COULEURS_STORES = ['#8c1f1a', '#1c4a34', '#1d2f55', '#a8752a'].map(couleur);
 for (const s of [-1, 1])
   for (let rang = 0; rang < 2; rang++)
     for (let z = 140; z > -FIN_VILLE; z -= 27) {
-      const h = (rang ? 46 : 29) + hasardVille() * 9,
-        x = s * (DEMI_FLEUVE + 25 + rang * 34 + hasardVille() * 1.2),
+      const trouee = dansTrouee(s, z);
+      if (trouee && !rang) continue;
+      /* derrière un monument, le second rang recule */
+      const h = (trouee ? 30 : rang ? 46 : 29) + hasardVille() * 9,
+        x = s * (DEMI_FLEUVE + 25 + rang * 34 + (trouee ? 62 : 0) + hasardVille() * 1.2),
         w = 26.6,
         k = (hasardVille() * 4) | 0,
         v = 0.72 + hasardVille() * 0.42,
@@ -1205,8 +1222,62 @@ for (const s of [-1, 1])
           neigeBalcons.push([fx - s * 0.6, y + 0.22, z, 1.1, 0.14, w * 0.95]);
           grilles.push([fx - s * 1.15, y + 0.75, z, w * 0.95, 1.25, 1, Math.PI / 2]);
         }
+      if (!rang) {
+        /* stores des cafés et des boutiques, une couleur par immeuble */
+        const teinte = COULEURS_STORES[(hasardVille() * 4) | 0];
+        if (hasardVille() < 0.75)
+          for (let c = 0; c < 6; c++) {
+            if (hasardVille() < 0.25) continue;
+            stores.push([
+              fx - s * 1.05,
+              5 + h * 0.112,
+              z + ((c + 0.5) / 6 - 0.5) * w,
+              2.1,
+              1.15,
+              4.1,
+              s > 0 ? Math.PI : 0,
+            ]);
+            teintesStores.push(teinte);
+          }
+        /* tourelle d'angle à coupole */
+        if (hasardVille() < 0.2) {
+          const zAngle = z + w / 2 - 1;
+          tourelles[k].push([fx + s * 0.8, 5 + (h + 2.5) / 2, zAngle, 3.9, h + 2.5, 3.9]);
+          teintesTourelles[k].push(teintesCorps[k][teintesCorps[k].length - 1]);
+          coupoles.push([fx + s * 0.8, 5 + h + 2.5, zAngle, 4.3, 7.5, 4.3]);
+          pointesCoupoles.push([fx + s * 0.8, 5 + h + 11.6, zAngle, 0.35, 4, 0.35]);
+        }
+      }
     }
 corps.forEach((l, i) => semis(boite, facades[i], l, teintesCorps[i]));
+{
+  const store = boite.clone(),
+    p = store.attributes.position;
+  /* le bord libre descend, comme une toile tendue */
+  for (let i = 0; i < p.count; i++)
+    if (p.getX(i) > 0) p.setY(i, p.getY(i) > 0 ? -0.2 : -0.5);
+    else p.setY(i, p.getY(i) > 0 ? 0.5 : 0.4);
+  store.computeVertexNormals();
+  const toile = textureDessinee(128, 32, (x) => {
+    x.fillStyle = '#fff';
+    x.fillRect(0, 0, 128, 32);
+    x.fillStyle = '#ddd2bd';
+    for (let i = 0; i < 128; i += 32) x.fillRect(i, 0, 5, 32);
+    patine(x, 128, 32, 0.2, 0.5);
+  });
+  semis(
+    store,
+    matiere({ map: toile, roughness: 0.85, emissive: rvb(0.03, 0.02, 0.012) }),
+    stores,
+    teintesStores,
+    420,
+    false,
+  );
+}
+{
+  const rond = new THREE.CylinderGeometry(1, 1, 1, 20, 1, true);
+  tourelles.forEach((l, i) => semis(rond, facades[i], l, teintesTourelles[i]));
+}
 const pierreUnie = matiere({ color: rvb(0.34, 0.29, 0.215), roughness: 0.88 });
 semis(boite, pierreUnie, corniches);
 semis(boite, pierreUnie, balcons, null, 420, false);
@@ -1244,6 +1315,25 @@ const zinc = texturesPhoto
       carrele(a, texturesPhoto.toit.d, 410, 2048, 512);
       carrele(n, texturesPhoto.toit.n, 205, 1024, 256);
       carrele(k, texturesPhoto.toit.r, 205, 1024, 256);
+      /* le zinc parisien : gris-bleu, en longues feuilles séparées par des joints debout */
+      a.fillStyle = 'rgba(112,130,146,.84)';
+      a.fillRect(0, 0, 2048, 512);
+      n.fillStyle = 'rgba(128,128,255,.85)';
+      n.fillRect(0, 0, 1024, 256);
+      k.fillStyle = 'rgba(150,150,150,.8)';
+      k.fillRect(0, 0, 1024, 256);
+      for (let i = 0; i < 2048; i += 64) {
+        a.fillStyle = `rgba(${hasardVille() < 0.5 ? '10,20,30' : '225,238,250'},${hasardVille() * 0.16})`;
+        a.fillRect(i, 0, 64, 512);
+        a.fillStyle = 'rgba(14,20,26,.6)';
+        a.fillRect(i + 5, 0, 5, 512);
+        a.fillStyle = 'rgba(225,238,248,.6)';
+        a.fillRect(i, 0, 5, 512);
+        n.fillStyle = 'rgb(60,128,215)';
+        n.fillRect(i / 2 - 2, 0, 3, 256);
+        n.fillStyle = 'rgb(196,128,215)';
+        n.fillRect(i / 2 + 2, 0, 3, 256);
+      }
       patine(a, 2048, 512, 0.12, 0.6);
       const m = creeToile(2048, 512);
       carrele(m, texturesPhoto.nei.d, 512, 2048, 512);
@@ -1272,6 +1362,7 @@ const zinc = texturesPhoto
         normalMap: textureDepuis(n, { lin: 1, ...o }),
         roughnessMap: textureDepuis(k, { lin: 1, ...o }),
         roughness: 0.9,
+        metalness: 0.25,
         envMapIntensity: 1.6,
       });
     })()
@@ -1319,6 +1410,21 @@ const zinc = texturesPhoto
 const formeMansarde = new THREE.CylinderGeometry(0.52, 0.7071, 1, 4, 1);
 formeMansarde.rotateY(Math.PI / 4);
 semis(formeMansarde, zinc, toits);
+{
+  const profil = [
+    [1.12, 0],
+    [1.12, 0.05],
+    [1, 0.08],
+    [0.98, 0.3],
+    [0.86, 0.58],
+    [0.62, 0.8],
+    [0.3, 0.93],
+    [0.26, 1],
+    [0, 1.02],
+  ].map((a) => new THREE.Vector2(...a));
+  semis(new THREE.LatheGeometry(profil, 20), zinc, coupoles);
+  semis(new THREE.ConeGeometry(1, 1, 6), zinc, pointesCoupoles, null, 420, false);
+}
 semis(boite, neige, neigeToits);
 semis(boite, neige, neigeLucarnes, null, 240, false);
 semis(
@@ -1586,7 +1692,8 @@ function points(p, c, mat) {
     }
   }
 }
-/* réverbères, arbres, guirlandes, glaces */
+/* réverbères, platanes, guirlandes, glaces */
+const PALETTE_GUIRLANDE = ['#ffc070', '#ff5a3c', '#fff0d8', '#58d8c4'].map(couleur);
 {
   const fut = new THREE.LatheGeometry(
     [
@@ -1611,9 +1718,9 @@ function points(p, c, mat) {
     c2 = [],
     p3 = [],
     c3 = [],
-    te = ['#ffc070', '#ff5a3c', '#fff0d8', '#58d8c4'].map(couleur),
+    te = PALETTE_GUIRLANDE,
     arb = [[], []];
-  /* arbre nu enneigé */
+  /* platane nu enneigé : écorce claire tachetée */
   const arbre = (gr) => {
     const r = generateur(gr),
       l = [],
@@ -1639,13 +1746,20 @@ function points(p, c, mat) {
         );
         br(f.clone(), q.clone().multiply(e), lg * (0.6 + r() * 0.2), ra * 0.56, n - 1);
       }
-    })(new Vecteur3(), new THREE.Quaternion(), 3.1, 0.26, 3);
+    })(new Vecteur3(), new THREE.Quaternion(), 4, 0.32, 3);
     const g = fusionne(l),
       N = g.attributes.normal,
       k = [];
     for (let i = 0; i < N.count; i++) {
       const s = borne((N.getY(i) - 0.12) * 2.4, 0, 1);
-      k.push(interpole(0.035, 0.6, s), interpole(0.026, 0.66, s), interpole(0.02, 0.74, s));
+      {
+        const tache = r() < 0.4 ? 0.45 : 1;
+        k.push(
+          interpole(0.15 * tache, 0.6, s),
+          interpole(0.13 * tache, 0.66, s),
+          interpole(0.085 * tache, 0.74, s),
+        );
+      }
     }
     g.setAttribute('color', new THREE.Float32BufferAttribute(k, 3));
     g.b = bouts;
@@ -1730,6 +1844,215 @@ function points(p, c, mat) {
   semis(gg, neige, gl);
 }
 
+/* ---------- Berges : bouquinistes, colonnes Morris, bancs et péniches ---------- */
+/* distance au pont le plus proche (les ponts sont placés par creeParcours, un toutes les 8 étapes) */
+const ecartPont = (z) => {
+  let ecart = 1e9;
+  for (let i = 6; i < 50; i += 8) ecart = Math.min(ecart, Math.abs(-z - i * ESPACEMENT));
+  return ecart;
+};
+{
+  const vert = matiere({ color: rvb(0.025, 0.1, 0.06), roughness: 0.55, envMapIntensity: 1.6 }),
+    caisses = [],
+    couvercles = [],
+    neigeCaisses = [],
+    livres = [],
+    bancs = [],
+    colonnes = [],
+    affiches = [],
+    dernierement = [],
+    coquesPeniches = [],
+    cabines = [],
+    hublots = [],
+    pontsPeniches = [],
+    positionsLampes = [],
+    couleursLampes = [];
+  for (const s of [-1, 1]) {
+    /* boîtes des bouquinistes, posées sur le parapet par groupes de quatre */
+    for (let z = 90; z > -FIN_VILLE + 200; z -= 24) {
+      if (ecartPont(z - 5) < 16 || hasardVille() < 0.25) continue;
+      const x = s * (DEMI_FLEUVE + 0.55);
+      for (let i = 0; i < 4; i++) {
+        const zc = z - i * 2.7,
+          ouverte = hasardVille() < 0.45;
+        caisses.push([x, 6.75, zc, 1.2, 1.05, 2.4]);
+        if (ouverte) {
+          couvercles.push([x - s * 0.5, 7.95, zc, 0.12, 1.3, 2.4]);
+          livres.push([x + s * 0.1, 7.35, zc, 0.85, 0.35, 2.1]);
+        } else neigeCaisses.push([x, 7.36, zc, 1.3, 0.18, 2.45]);
+      }
+    }
+    for (let z = 75; z > -FIN_VILLE + 200; z -= 30) {
+      if (hasardVille() < 0.6) bancs.push([s * (DEMI_FLEUVE + 2.7), 5, z, 1, 1, 1, s > 0 ? 0 : Math.PI]);
+    }
+    for (let z = s > 0 ? 40 : -20; z > -FIN_VILLE + 200; z -= 120) {
+      const x = s * (DEMI_FLEUVE + 6.8);
+      colonnes.push([x, 5, z, 1, 1, 1]);
+      affiches.push([x, 8.3, z, 1.32, 4.2, 1.32, hasardVille() * 6]);
+      dernierement.push([x, 11.75, z, 1, 1, 1]);
+    }
+    /* péniches amarrées, hors de la zone de vol et loin des ponts */
+    for (let z = s > 0 ? -90 : -190; z > -LONGUEUR + 60; z -= 210) {
+      if (ecartPont(z) < 45) continue;
+      const x = s * 27.4;
+      coquesPeniches.push([x, 0, z, 1, 1, 1]);
+      pontsPeniches.push([x, 1.72, z, 3.5, 0.16, 23]);
+      cabines.push([x, 2.7, z + 6, 2.8, 1.9, 8]);
+      hublots.push([x, 2.75, z + 6, 2.86, 0.8, 7.2]);
+      for (let k = 0; k <= 12; k++) {
+        const u = k / 12,
+          c = PALETTE_GUIRLANDE[k % 4];
+        positionsLampes.push(x, 5.6 - 5 * u * (1 - u), z + 10 - 21 * u);
+        couleursLampes.push(c.r, c.g, c.b);
+      }
+    }
+  }
+  semis(boite, vert, caisses, null, 200, false);
+  semis(boite, vert, couvercles, null, 120, false);
+  semis(boite, neige, neigeCaisses, null, 120, false);
+  semis(
+    boite,
+    matiere({
+      map: textureDessinee(256, 32, (x) => {
+        for (let i = 0; i < 256; ) {
+          const w = 3 + hasardVille() * 7;
+          x.fillStyle = ['#8c2f22', '#d9c79a', '#2c4a5c', '#5b6a3a', '#b98a3a'][(hasardVille() * 5) | 0];
+          x.fillRect(i, 0, w, 32);
+          i += w;
+        }
+      }),
+      emissive: rvb(0.12, 0.07, 0.03),
+    }),
+    livres,
+    null,
+    60,
+    false,
+  );
+  /* bancs verts */
+  {
+    const l = [];
+    for (const [x, y, w, h] of [
+      [0, 0.75, 0.9, 0.1],
+      [0.5, 1.15, 0.1, 0.25],
+      [0.55, 1.5, 0.1, 0.25],
+    ])
+      l.push([boite, matrice(x, y, 0, w, h, 3.2)]);
+    for (const z of [-1.3, 1.3]) l.push([boite, matrice(0.1, 0.38, z, 0.8, 0.75, 0.12)]);
+    semis(fusionne(l), vert, bancs, null, 90, false);
+  }
+  /* colonnes Morris */
+  const rotation = (profil, n) => new THREE.LatheGeometry(profil.map((a) => new THREE.Vector2(...a)), n);
+  semis(
+    rotation(
+      [
+        [1.6, 0],
+        [1.6, 0.4],
+        [1.4, 0.6],
+        [1.4, 1.2],
+        [1.28, 1.25],
+        [1.28, 5.4],
+      ],
+      20,
+    ),
+    vert,
+    colonnes,
+    null,
+    240,
+    false,
+  );
+  semis(
+    rotation(
+      [
+        [1.3, -1.4],
+        [1.75, -1.25],
+        [1.75, -0.8],
+        [1.5, -0.6],
+        [1.35, 0.3],
+        [0.7, 1],
+        [0.25, 1.25],
+        [0.14, 2],
+        [0, 2.4],
+      ],
+      20,
+    ),
+    vert,
+    dernierement,
+    null,
+    240,
+    false,
+  );
+  const affiche = textureDessinee(768, 256, (x) => {
+    [
+      ['#7d1712', '#f6dfa6', 'GRAND BAL', 'de minuit'],
+      ['#123a4c', '#f3e6c8', 'CABARET', '31 décembre'],
+      ['#c98a1e', '#2a120a', 'PARIS', 'fête 2027'],
+    ].forEach(([fond, encre, titre, sous], i) => {
+      const X = i * 256;
+      x.fillStyle = fond;
+      x.fillRect(X, 0, 256, 256);
+      x.strokeStyle = encre;
+      x.lineWidth = 5;
+      x.strokeRect(X + 12, 12, 232, 232);
+      x.fillStyle = encre;
+      x.textAlign = 'center';
+      x.font = '700 36px Georgia,serif';
+      x.fillText(titre, X + 128, 74, 210);
+      x.font = 'italic 30px Georgia,serif';
+      x.fillText(sous, X + 128, 220, 200);
+      x.beginPath();
+      for (let k = 0; k < 20; k++) {
+        const a = (k * Math.PI) / 10,
+          r = k % 2 ? 18 : 50;
+        x.lineTo(X + 128 + Math.cos(a) * r, 135 + Math.sin(a) * r);
+      }
+      x.fill();
+    });
+    patine(x, 768, 256, 0.15, 0.3);
+  });
+  semis(
+    new THREE.CylinderGeometry(1, 1, 1, 20, 1, true),
+    matiere({ map: affiche, emissiveMap: affiche, emissive: rvb(0.75, 0.62, 0.45), roughness: 0.6 }),
+    affiches,
+    null,
+    240,
+    false,
+  );
+  /* péniches */
+  const contour = new THREE.Shape();
+  contour.moveTo(-2.1, 11);
+  contour.lineTo(2.1, 11);
+  contour.lineTo(2.1, -9);
+  contour.quadraticCurveTo(1.9, -13, 0, -14.5);
+  contour.quadraticCurveTo(-1.9, -13, -2.1, -9);
+  contour.closePath();
+  const coquePeniche = new THREE.ExtrudeGeometry(contour, {
+    depth: 1.9,
+    bevelEnabled: false,
+    curveSegments: 6,
+  });
+  coquePeniche.rotateX(Math.PI / 2);
+  coquePeniche.translate(0, 1.75, 0);
+  semis(coquePeniche, matiere({ color: rvb(0.09, 0.022, 0.018), roughness: 0.45 }), coquesPeniches, null, 300);
+  semis(boite, neige, pontsPeniches, null, 300, false);
+  semis(boite, matiere({ color: rvb(0.3, 0.27, 0.2), roughness: 0.6 }), cabines, null, 300, false);
+  semis(
+    boite,
+    new THREE.MeshBasicMaterial({
+      color: rvb(2.2, 1.35, 0.6),
+      map: textureDessinee(256, 32, (x) => {
+        x.fillStyle = '#ffe0a8';
+        x.fillRect(0, 0, 256, 32);
+        x.fillStyle = '#1c130c';
+        for (let i = 0; i <= 256; i += 32) x.fillRect(i - 6, 0, 12, 32);
+      }),
+    }),
+    hublots,
+    null,
+    300,
+  );
+  scene.add(points(positionsLampes, couleursLampes, matiereHalo(0.8, 1, 2.6)));
+}
+
 /* ---------- Horloge ---------- */
 const tour = new THREE.Group();
 scene.add(tour);
@@ -1765,12 +2088,12 @@ function murTour(w, h, des, k) {
     fog: false,
   });
 }
-const ogive = (x, X, Y, w, h) => {
+/* baie en plein cintre */
+const cintre = (x, X, Y, w, h) => {
   x.beginPath();
   x.moveTo(X - w / 2, Y + h);
-  x.lineTo(X - w / 2, Y + w * 0.8);
-  x.quadraticCurveTo(X - w / 2, Y + w * 0.2, X, Y);
-  x.quadraticCurveTo(X + w / 2, Y + w * 0.2, X + w / 2, Y + w * 0.8);
+  x.lineTo(X - w / 2, Y + w / 2);
+  x.arc(X, Y + w / 2, w / 2, Math.PI, 0);
   x.lineTo(X + w / 2, Y + h);
   x.closePath();
   x.fill();
@@ -1781,19 +2104,19 @@ const baies = (cols, rows, w, h, cw, ch) => (a, b, e) => {
       const X = ((i + 0.5) * w) / cols,
         Y = ((j + 0.5) * h) / rows - ch / 2;
       a.fillStyle = 'rgba(255,240,215,.5)';
-      ogive(a, X, Y - 14, cw + 26, ch + 20);
+      cintre(a, X, Y - 14, cw + 26, ch + 20);
       b.fillStyle = '#fff';
-      ogive(b, X, Y - 14, cw + 26, ch + 20);
+      cintre(b, X, Y - 14, cw + 26, ch + 20);
       e.fillStyle = 'rgba(255,190,120,.14)';
-      ogive(e, X, Y - 14, cw + 26, ch + 20);
+      cintre(e, X, Y - 14, cw + 26, ch + 20);
       a.fillStyle = '#0a0806';
-      ogive(a, X, Y, cw, ch);
+      cintre(a, X, Y, cw, ch);
       b.fillStyle = '#111';
-      ogive(b, X, Y, cw, ch);
+      cintre(b, X, Y, cw, ch);
       e.fillStyle = '#000';
-      ogive(e, X, Y, cw, ch);
+      cintre(e, X, Y, cw, ch);
       e.fillStyle = degrade(e, 0, Y, 0, Y + ch, [0, '#ffcf90'], [1, '#a4602a']);
-      ogive(e, X, Y + 5, cw - 10, ch - 10);
+      cintre(e, X, Y + 5, cw - 10, ch - 10);
       e.fillStyle = '#120a05';
       e.fillRect(X - 2, Y, 4, ch);
       for (let k = 1; k < 5; k++) e.fillRect(X - cw / 2, Y + (ch * k) / 5, cw, 3);
@@ -1806,7 +2129,7 @@ const baies = (cols, rows, w, h, cw, ch) => (a, b, e) => {
     b.fillRect(0, Y - 8, w, 15);
   }
 };
-const murFut = murTour(512, 1024, baies(3, 3, 512, 1024, 72, 210), 1.15),
+const murFut = murTour(512, 1024, baies(2, 4, 512, 1024, 96, 176), 1.15),
   murBeffroi = murTour(
     512,
     512,
@@ -1822,7 +2145,7 @@ const murFut = murTour(512, 1024, baies(3, 3, 512, 1024, 72, 210), 1.15),
     },
     1.05,
   ),
-  murBaies = murTour(512, 256, baies(5, 1, 512, 256, 58, 170), 1.2),
+  murBaies = murTour(512, 256, baies(3, 1, 512, 256, 84, 176), 1.2),
   pierreLisse = murTour(256, 64, () => {}, 0.95);
 const neigeTour = neige.clone();
 neigeTour.fog = false;
@@ -1843,56 +2166,122 @@ const bloc = (m, w, h, d, x, y, z) => {
   tour.add(b);
   return b;
 };
+/* tour inspirée de celle de la gare de Lyon : fût élancé, étage du cadran, dôme de zinc et lanternon */
+const pieceTour = (geometrie, mat, x, y, z) => {
+  const m = new THREE.Mesh(geometrie, mat);
+  m.position.set(x, y, z);
+  tour.add(m);
+  return m;
+};
 bloc(pierreLisse, 52, 8, 52, 0, 4, 0);
 bloc(neigeTour, 50, 0.8, 50, 0, 8.3, 0);
-bloc(murFut, 30, 62, 30, 0, 38, 0);
-for (const y of [10, 30.2, 50.8, 67.6]) bloc(pierreLisse, 33, 1.7, 33, 0, y, 0);
-for (const x of [-15, 15]) for (const z of [-15, 15]) bloc(pierreLisse, 3.6, 60, 3.6, x, 38, z);
-bloc(murBeffroi, 40, 39, 38, 0, 88.5, 0);
+bloc(murFut, 29, 56, 29, 0, 35, 0);
+for (const y of [10, 22, 36, 50]) bloc(pierreLisse, 31.5, 1.3, 31.5, 0, y, 0);
+for (const x of [-14, 14]) for (const z of [-14, 14]) bloc(pierreLisse, 5, 56, 5, x, 35, z);
+/* encorbellement et balcon sous le cadran */
 for (const [w, h, y] of [
-  [43, 1.6, 68.8],
-  [45.5, 1.5, 70.2],
-  [42, 1.2, 106.8],
-  [46, 1.8, 108.8],
+  [32, 1.6, 63.6],
+  [35, 1.6, 65.2],
+  [38, 1.6, 66.8],
+  [42, 1.4, 68.3],
 ])
-  bloc(pierreLisse, w, h, w - 2, 0, y, 0);
-bloc(neigeTour, 45, 0.6, 43, 0, 110, 0);
-bloc(murBaies, 30, 12, 30, 0, 116, 0);
-bloc(pierreLisse, 33, 1.4, 33, 0, 122.4, 0);
-for (const x of [-20, 20])
-  for (const z of [-19, 19]) {
-    const t = new THREE.Mesh(new THREE.CylinderGeometry(2.1, 2.1, 44, 10), pierreLisse);
-    t.position.set(x, 91, z);
-    tour.add(t);
-    const k = new THREE.Mesh(new THREE.ConeGeometry(2.7, 11, 10), zincTour);
-    k.position.set(x, 118.5, z);
-    tour.add(k);
-    const o = new THREE.Mesh(new THREE.SphereGeometry(0.6, 10, 8), orTour);
-    o.position.set(x, 124.4, z);
-    tour.add(o);
+  bloc(pierreLisse, w, h, w, 0, y, 0);
+for (let x = -20; x <= 20; x += 2.5) bloc(pierreLisse, 0.8, 2.4, 0.8, x, 70.2, 20.2);
+bloc(pierreLisse, 42, 0.7, 1.4, 0, 71.6, 20.2);
+bloc(neigeTour, 42, 0.3, 1.5, 0, 72.1, 20.2);
+/* étage du cadran, pilastres d'angle arrondis */
+bloc(murBeffroi, 37, 40, 37, 0, 89, 0);
+for (const x of [-18, 18])
+  for (const z of [-18, 18]) {
+    pieceTour(new THREE.CylinderGeometry(2.9, 2.9, 38, 16), pierreLisse, x, 88, z);
+    pieceTour(new THREE.CylinderGeometry(3.6, 3.2, 1.6, 16), pierreLisse, x, 106.4, z);
   }
-const fleche = new THREE.Mesh(new THREE.CylinderGeometry(3.4, 22.5, 24, 4, 1), zincTour);
-fleche.rotation.y = Math.PI / 4;
-fleche.position.y = 135;
-tour.add(fleche);
-const lanterneTour = new THREE.Mesh(
-  new THREE.CylinderGeometry(3.4, 3.4, 7, 8),
+for (const [w, h, y] of [
+  [42, 1.4, 108.2],
+  [45, 1.6, 109.7],
+])
+  bloc(pierreLisse, w, h, w, 0, y, 0);
+bloc(neigeTour, 44, 0.5, 44, 0, 110.7, 0);
+/* fronton arrondi au-dessus du cadran, vases aux angles */
+{
+  const fronton = pieceTour(
+    new THREE.CylinderGeometry(9.5, 9.5, 5, 32, 1, false, -Math.PI / 2, Math.PI),
+    pierreLisse,
+    0,
+    110.4,
+    19,
+  );
+  fronton.rotation.x = -Math.PI / 2;
+  pieceTour(new THREE.TorusGeometry(9.5, 0.9, 8, 32, Math.PI), pierreLisse, 0, 110.4, 21.6);
+  pieceTour(new THREE.CircleGeometry(4, 28), orTour, 0, 114.6, 21.7);
+  for (const x of [-19.5, 19.5])
+    for (const z of [-19.5, 19.5]) {
+      pieceTour(new THREE.CylinderGeometry(1.5, 0.8, 4, 10), pierreLisse, x, 112.8, z);
+      pieceTour(new THREE.SphereGeometry(1.3, 10, 8), pierreLisse, x, 115.6, z);
+    }
+}
+/* dôme à quatre pans bombés */
+{
+  const lumiereOeil = new THREE.MeshBasicMaterial({ color: rvb(1.8, 1.05, 0.45), fog: false });
+  const dome = new THREE.LatheGeometry(
+    [
+      [26.5, 0],
+      [26.5, 2],
+      [25, 3],
+      [24.4, 8],
+      [22.6, 13.5],
+      [19.4, 18.5],
+      [15, 22.6],
+      [10.4, 25.4],
+      [8, 26.6],
+      [8, 28],
+    ].map((a) => new THREE.Vector2(...a)),
+    4,
+  ).toNonIndexed();
+  dome.computeVertexNormals();
+  pieceTour(dome, zincTour, 0, 110.8, 0).rotation.y = Math.PI / 4;
+  /* œils-de-bœuf dorés */
+  for (let i = 0; i < 4; i++) {
+    const a = (i * Math.PI) / 2,
+      oeilDeBoeuf = pieceTour(
+        new THREE.TorusGeometry(2.1, 0.55, 8, 24),
+        orTour,
+        Math.sin(a) * 17.2,
+        123.6,
+        Math.cos(a) * 17.2,
+      );
+    oeilDeBoeuf.rotation.y = a;
+    pieceTour(
+      new THREE.CircleGeometry(2, 20),
+      lumiereOeil,
+      Math.sin(a) * 17.25,
+      123.6,
+      Math.cos(a) * 17.25,
+    ).rotation.y = a;
+  }
+}
+bloc(pierreLisse, 13, 1.4, 13, 0, 139.2, 0);
+pieceTour(
+  new THREE.CylinderGeometry(3.6, 3.6, 9, 12),
   new THREE.MeshBasicMaterial({ color: rvb(3, 1.7, 0.7), fog: false }),
+  0,
+  144.4,
+  0,
 );
-lanterneTour.position.y = 150;
-tour.add(lanterneTour);
 for (let i = 0; i < 8; i++) {
   const a = (i * Math.PI) / 4;
-  bloc(pierreLisse, 0.8, 7.4, 0.8, Math.cos(a) * 3.7, 150, Math.sin(a) * 3.7);
+  bloc(pierreLisse, 1, 9, 1, Math.cos(a) * 4.4, 144.4, Math.sin(a) * 4.4);
 }
-const pointe = new THREE.Mesh(new THREE.ConeGeometry(5, 25, 8), zincTour);
-pointe.position.y = 166;
-tour.add(pointe);
-{
-  const o = new THREE.Mesh(new THREE.SphereGeometry(0.9, 14, 10), orTour);
-  o.position.y = 179;
-  tour.add(o);
-}
+pieceTour(new THREE.CylinderGeometry(5.8, 5.8, 1, 16), pierreLisse, 0, 149.4, 0);
+pieceTour(
+  new THREE.SphereGeometry(5, 20, 10, 0, Math.PI * 2, 0, Math.PI / 2),
+  zincTour,
+  0,
+  149.8,
+  0,
+).scale.y = 1.2;
+pieceTour(new THREE.ConeGeometry(0.9, 15, 8), orTour, 0, 162.5, 0);
+pieceTour(new THREE.SphereGeometry(1.2, 14, 10), orTour, 0, 157, 0);
 const cadran = new THREE.Mesh(
   new THREE.CircleGeometry(16.4, 72),
   new THREE.MeshBasicMaterial({
@@ -1949,11 +2338,11 @@ const cadran = new THREE.Mesh(
     }),
   }),
 );
-cadran.position.set(0, 88, 19.35);
+cadran.position.set(0, 88, 18.9);
 tour.add(cadran);
 {
   const o = new THREE.Mesh(new THREE.TorusGeometry(16.9, 0.75, 12, 80), orTour);
-  o.position.set(0, 88, 19.4);
+  o.position.set(0, 88, 19);
   tour.add(o);
   const m = new THREE.Mesh(
     new THREE.CircleGeometry(1.1, 24),
@@ -1994,6 +2383,19 @@ const lueur = new THREE.Sprite(
 lueur.scale.set(190, 190, 1);
 lueur.position.set(0, 80, 26);
 tour.add(lueur);
+/* regroupe les pièces fixes par matière : beaucoup moins d'objets à dessiner */
+{
+  const mobiles = new Set([aiguilleHeures, aiguilleMinutes, aiguilleSecondes]),
+    parMatiere = new Map();
+  for (const piece of [...tour.children]) {
+    if (!piece.isMesh || mobiles.has(piece)) continue;
+    piece.updateMatrix();
+    if (!parMatiere.has(piece.material)) parMatiere.set(piece.material, []);
+    parMatiere.get(piece.material).push([piece.geometry, piece.matrix]);
+    tour.remove(piece);
+  }
+  for (const [mat, pieces] of parMatiere) tour.add(new THREE.Mesh(fusionne(pieces), mat));
+}
 
 /* ---------- Particules (calculées par le GPU) ---------- */
 const NB_PARTICULES = MOBILE ? 11000 : 26000,
@@ -2188,6 +2590,1018 @@ const flocons = points(
 );
 scene.add(flocons);
 
+/* ---------- Monuments : tour Eiffel, Notre-Dame, Grand Palais, Invalides ---------- */
+/* barre droite entre deux points, pour les charpentes métalliques */
+const AXE_Y = new Vecteur3(0, 1, 0);
+function poutre(a, b, epaisseur) {
+  const debut = new Vecteur3(...a),
+    axe = new Vecteur3(...b).sub(debut),
+    longueur = axe.length();
+  return [
+    boite,
+    new THREE.Matrix4().compose(
+      debut.addScaledVector(axe, 0.5),
+      new THREE.Quaternion().setFromUnitVectors(AXE_Y, axe.clone().normalize()),
+      new Vecteur3(epaisseur, longueur, epaisseur),
+    ),
+  ];
+}
+/*
+ * Assemble des pièces [géométrie, transformation, bas, haut] éclairées par des projecteurs au sol :
+ * bas et haut donnent la lumière reçue au pied et au sommet de chaque pièce.
+ */
+const METRES_PAR_TEXTURE = 6;
+function assemble(pieces) {
+  const geometrie = fusionne(pieces),
+    positions = geometrie.attributes.position,
+    normales = geometrie.attributes.normal,
+    coordonnees = geometrie.attributes.uv,
+    lumieres = new Float32Array(positions.count * 3);
+  let debut = 0;
+  for (const [piece, , bas = 1, haut = 0.45] of pieces) {
+    const fin = debut + (piece.index ? piece.index.count : piece.attributes.position.count);
+    let yMin = Infinity,
+      yMax = -Infinity;
+    for (let i = debut; i < fin; i++) {
+      yMin = Math.min(yMin, positions.getY(i));
+      yMax = Math.max(yMax, positions.getY(i));
+    }
+    for (let i = debut; i < fin; i++) {
+      const y = positions.getY(i),
+        nx = Math.abs(normales.getX(i)),
+        ny = normales.getY(i),
+        nz = normales.getZ(i),
+        /* les faces tournées vers le fleuve et vers le départ sont les plus éclairées */
+        lumiere =
+          interpole(bas, haut, (y - yMin) / (yMax - yMin || 1)) *
+          (ny > 0.8 ? 0.3 : 0.42 + 0.58 * nx * nx + 0.26 * Math.max(0, nz));
+      lumieres.fill(lumiere, i * 3, i * 3 + 3);
+      if (Math.abs(ny) > 0.8)
+        coordonnees.setXY(i, positions.getX(i) / METRES_PAR_TEXTURE, positions.getZ(i) / METRES_PAR_TEXTURE);
+      else
+        coordonnees.setXY(
+          i,
+          (nx > Math.abs(nz) ? positions.getZ(i) : positions.getX(i)) / METRES_PAR_TEXTURE,
+          y / METRES_PAR_TEXTURE,
+        );
+    }
+    debut = fin;
+  }
+  geometrie.setAttribute('color', new THREE.BufferAttribute(lumieres, 3));
+  return geometrie;
+}
+/* la lumière des projecteurs suit la couleur des sommets */
+const matiereEclairee = (options) => {
+  const m = matiere({ vertexColors: true, roughness: 0.9, ...options });
+  m.onBeforeCompile = (programme) => {
+    programme.fragmentShader = programme.fragmentShader.replace(
+      '#include <emissivemap_fragment>',
+      '#include <emissivemap_fragment>\ntotalEmissiveRadiance*=vColor;',
+    );
+  };
+  return m;
+};
+const textureMonument = textureDessinee(
+  512,
+  512,
+  (x) => {
+    pierre(x, creeToile(512, 512), 512, 512, 51.2, 102.4, '#b8a888', texturesPhoto?.fac, 256);
+    /* pierre claire et ravalée : l'appareillage reste discret */
+    x.fillStyle = 'rgba(206,190,160,.55)';
+    x.fillRect(0, 0, 512, 512);
+  },
+  { rep: [1, 1] },
+);
+const pierreMonument = matiereEclairee({
+  map: textureMonument,
+  emissiveMap: textureMonument,
+  emissive: rvb(0.86, 0.6, 0.37),
+});
+const plomb = matiere({ color: rvb(0.2, 0.26, 0.31), roughness: 0.65, metalness: 0.3 });
+const dorure = matiereEclairee({
+  color: rvb(1, 0.66, 0.24),
+  metalness: 0.9,
+  roughness: 0.32,
+  emissive: rvb(0.42, 0.235, 0.06),
+  envMapIntensity: 4,
+});
+
+/* baie en arc brisé : vitrail allumé ou ouverture sombre */
+const baieVitree = (dessin) =>
+  new THREE.MeshBasicMaterial({
+    alphaTest: 0.5,
+    side: THREE.DoubleSide,
+    map: textureDessinee(128, 256, (x) => {
+      x.clearRect(0, 0, 128, 256);
+      x.beginPath();
+      x.moveTo(6, 256);
+      x.lineTo(6, 90);
+      x.quadraticCurveTo(10, 30, 64, 4);
+      x.quadraticCurveTo(118, 30, 122, 90);
+      x.lineTo(122, 256);
+      x.closePath();
+      x.clip();
+      dessin(x);
+    }),
+  });
+const vitrail = baieVitree((x) => {
+  x.fillStyle = degrade(x, 0, 0, 0, 256, [0, '#e0a050'], [1, '#8a4a20']);
+  x.fillRect(0, 0, 128, 256);
+  for (let j = 0; j < 16; j++)
+    for (let i = 0; i < 8; i++) {
+      x.fillStyle = ['#2b4fa8', '#a83a2a', '#f0c060', '#3a7f8a'][(i * 3 + j * 5 + (i ^ j)) % 4];
+      x.globalAlpha = 0.55;
+      x.fillRect(i * 16 + 1, j * 16 + 1, 14, 14);
+    }
+  x.globalAlpha = 1;
+  x.fillStyle = '#140d08';
+  for (const X of [0, 40, 84, 122]) x.fillRect(X, 0, 6, 256);
+});
+vitrail.color = rvb(1.5, 1.35, 1.2);
+const baieSombre = baieVitree((x) => {
+  x.fillStyle = '#c99a62';
+  x.fillRect(0, 0, 128, 256);
+  x.fillStyle = degrade(x, 0, 0, 0, 256, [0, '#120b06'], [1, '#5a3214']);
+  x.fillRect(16, 26, 96, 230);
+  x.fillStyle = '#8a6238';
+  x.fillRect(58, 40, 12, 216);
+});
+baieSombre.color = rvb(0.75, 0.68, 0.6);
+const fenetre = baieVitree((x) => {
+  x.fillStyle = degrade(x, 0, 0, 0, 256, [0, '#ffd9a0'], [1, '#a8622c']);
+  x.fillRect(0, 0, 128, 256);
+  x.fillStyle = '#1c120a';
+  for (const X of [0, 60, 120]) x.fillRect(X, 0, 8, 256);
+  for (let Y = 90; Y < 256; Y += 54) x.fillRect(0, Y, 128, 6);
+});
+fenetre.color = rvb(1.35, 1.25, 1.15);
+const rosace = new THREE.MeshBasicMaterial({
+  color: rvb(1.7, 1.45, 1.25),
+  side: THREE.DoubleSide,
+  map: textureDessinee(256, 256, (x) => {
+    x.fillStyle = '#1a110a';
+    x.fillRect(0, 0, 256, 256);
+    x.translate(128, 128);
+    for (const [n, r, t] of [
+      [24, 104, 11],
+      [12, 72, 13],
+      [12, 40, 8],
+    ])
+      for (let i = 0; i < n; i++) {
+        const a = (i / n) * 6.2832;
+        x.fillStyle = ['#4a6fd0', '#d0563a', '#f2c468'][i % 3];
+        x.beginPath();
+        x.arc(Math.cos(a) * r, Math.sin(a) * r, t, 0, 7);
+        x.fill();
+      }
+    x.fillStyle = '#f2d08a';
+    x.beginPath();
+    x.arc(0, 0, 18, 0, 7);
+    x.fill();
+  }),
+});
+const plan = new THREE.PlaneGeometry(1, 1),
+  disque = new THREE.CircleGeometry(1, 32);
+const oriente = (x, y, z, angle, largeur, hauteur) =>
+  matrice(x, y, z)
+    .multiply(new THREE.Matrix4().makeRotationY(angle))
+    .multiply(new THREE.Matrix4().makeScale(largeur, hauteur, 1));
+/* toit à deux pentes, faîte le long de z */
+const prisme = new THREE.CylinderGeometry(1, 1, 1, 3, 1);
+prisme.rotateX(-Math.PI / 2);
+prisme.computeBoundingBox();
+{
+  const { min, max } = prisme.boundingBox;
+  prisme.translate(-(min.x + max.x) / 2, -min.y, 0);
+  prisme.scale(1 / (max.x - min.x), 1 / (max.y - min.y), 1);
+}
+const colonne = new THREE.CylinderGeometry(0.85, 1, 1, 10);
+
+const monuments = [];
+/* un monument est un groupe posé sur le quai, dans une trouée entre les immeubles */
+function poseMonument({ s, d }, recul, parties) {
+  const groupe = new THREE.Group();
+  for (const [geometrie, mat] of parties) groupe.add(new THREE.Mesh(geometrie, mat));
+  groupe.position.set(s * (DEMI_FLEUVE + recul), 4.8, -d);
+  scene.add(groupe);
+  monuments.push(groupe);
+}
+const afficheMonuments = (portee) => {
+  for (const m of monuments)
+    m.visible =
+      m.position.z - 90 < camera.position.z && m.position.z + 90 > camera.position.z - portee;
+};
+
+/* Notre-Dame : la façade regarde vers le départ, le flanc vers la Seine */
+{
+  const p = [],
+    toit = [],
+    v = [],
+    sombre = [],
+    roses = [];
+  const b = (w, h, l, x, y, z, bas, haut) => p.push([boite, matrice(x, y + h / 2, z, w, h, l), bas, haut]);
+  /* massif occidental */
+  b(43, 25, 14, 0, 0, 46, 1.25, 0.6);
+  b(44, 2.4, 15, 0, 25, 46, 0.9, 0.9);
+  b(41.5, 16, 13, 0, 27.4, 46, 1, 0.55);
+  b(43, 1.4, 14.4, 0, 43.4, 46, 0.9, 0.9);
+  for (let x = -20; x <= 20; x += 2) b(0.7, 4.6, 0.7, x, 44.8, 52.4, 1, 0.8);
+  b(42, 0.8, 1.4, 0, 49.4, 52.4, 0.9, 0.9);
+  for (const c of [-13.6, 13.6]) {
+    b(12.6, 24, 12, c, 44.8, 46, 1, 0.5);
+    b(14.2, 1.6, 13.6, c, 68.4, 46, 0.9, 0.9);
+    for (const x of [-6.2, 6.2])
+      for (const z of [-5.9, 5.9]) b(1.8, 24.5, 1.8, c + x, 44.8, 46 + z, 1.1, 0.7);
+    for (const q of [-2.7, 2.7]) {
+      sombre.push([plan, oriente(c + q, 59, 52.1, 0, 3.6, 17)]);
+      for (const f of [-1, 1])
+        sombre.push([plan, oriente(c + f * 6.4, 59, 46 + q, (f * Math.PI) / 2, 3.6, 17)]);
+    }
+  }
+  for (const x of [-21.4, -7.2, 7.2, 21.4]) b(2.4, 43, 2.2, x, 0, 53, 1.3, 0.6);
+  for (const [x, w, h] of [
+    [-14.2, 8.5, 14],
+    [0, 9.5, 16],
+    [14.2, 8.5, 14],
+  ])
+    sombre.push([plan, oriente(x, h / 2, 53.2, 0, w, h)]);
+  for (let x = -19; x <= 19; x += 2) b(0.9, 3.4, 0.6, x, 20.6, 53.3, 1.3, 1.1);
+  roses.push([disque, oriente(0, 35.4, 52.7, 0, 5.6, 5.6)]);
+  for (const x of [-14.2, 14.2]) v.push([plan, oriente(x, 34.6, 52.7, 0, 7.4, 11)]);
+  /* nef, bas-côtés, transept et chevet */
+  b(23, 33, 88, 0, 0, -4, 0.9, 0.55);
+  b(38, 14, 88, 0, 0, -4, 1.2, 0.55);
+  b(46, 33, 13, 0, 0, -8, 1.1, 0.5);
+  toit.push([prisme, matrice(0, 33, -4, 25, 11, 88)]);
+  toit.push([
+    prisme,
+    matrice(0, 33, -8)
+      .multiply(new THREE.Matrix4().makeRotationY(Math.PI / 2))
+      .multiply(new THREE.Matrix4().makeScale(14.5, 11, 46)),
+  ]);
+  p.push(
+    [new THREE.CylinderGeometry(11.5, 11.5, 33, 14), matrice(0, 16.5, -48), 0.9, 0.55],
+    [new THREE.CylinderGeometry(19, 19, 14, 18), matrice(0, 7, -48), 1.2, 0.55],
+  );
+  toit.push([new THREE.ConeGeometry(12.4, 11, 14), matrice(0, 38.5, -48)]);
+  for (const f of [-1, 1]) {
+    for (const z of [30, 21.5, 13, 4.5, -20, -28.5, -37, -45.5]) {
+      b(1.7, 24, 3.4, f * 22, 0, z, 1.3, 0.55);
+      p.push(
+        [new THREE.ConeGeometry(1.5, 5, 4), matrice(f * 22, 26.5, z), 0.7, 0.4],
+        [...poutre([f * 21.6, 20.5, z], [f * 11.4, 28.5, z], 1.1), 1, 0.7],
+      );
+      const milieu = z + (z > 0 ? 4.2 : -4.2);
+      if (Math.abs(milieu + 8) < 8) continue;
+      v.push(
+        [plan, oriente(f * 11.6, 25.5, milieu, (f * Math.PI) / 2, 4.4, 11)],
+        [plan, oriente(f * 19.1, 7.4, milieu, (f * Math.PI) / 2, 4.2, 8.6)],
+      );
+    }
+    roses.push([disque, oriente(f * 23.1, 24.5, -8, (f * Math.PI) / 2, 5, 5)]);
+    p.push([
+      new THREE.CylinderGeometry(6.8, 6.8, 0.8, 3, 1).rotateZ(Math.PI / 2).rotateX(-Math.PI / 2),
+      matrice(f * 23, 36.2, -8, 1, 1, 1),
+      0.9,
+      0.5,
+    ]);
+    for (const z of [-14.4, -1.6]) {
+      b(2, 38, 2, f * 23, 0, z, 1.2, 0.6);
+      p.push([new THREE.ConeGeometry(1.7, 6, 6), matrice(f * 23, 41, z), 0.7, 0.4]);
+    }
+    for (const q of [-2.4, 2.4])
+      v.push([plan, oriente(f * 23.1, 11, -8 + q, (f * Math.PI) / 2, 3.6, 12)]);
+  }
+  /* flèche */
+  toit.push(
+    [new THREE.CylinderGeometry(2.6, 3.4, 9, 8), matrice(0, 46, -8)],
+    [new THREE.ConeGeometry(2.5, 45, 8), matrice(0, 73, -8)],
+  );
+  for (let i = 0; i < 8; i++) {
+    const a = (i * Math.PI) / 4;
+    toit.push([new THREE.ConeGeometry(0.6, 8, 4), matrice(Math.cos(a) * 3.2, 54, -8 + Math.sin(a) * 3.2)]);
+  }
+  poseMonument(TROUEES[0], 49, [
+    [assemble(p), pierreMonument],
+    [fusionne(toit), plomb],
+    [fusionne(v), vitrail],
+    [fusionne(sombre), baieSombre],
+    [fusionne(roses), rosace],
+  ]);
+}
+
+/* Grand Palais : colonnade de pierre et grande verrière éclairée de l'intérieur */
+const chevalAile = (() => {
+  const boule = new THREE.SphereGeometry(1, 10, 8),
+    l = [
+      [boule, matrice(0, 3.1, 0, 0.75, 0.85, 1.7)],
+      [boule, matrice(0, 5.9, 2.3, 0.36, 0.42, 0.85)],
+      [...poutre([0, 3.5, 1.2], [0, 6, 1.9], 0.75)],
+      [...poutre([0, 3.3, -1.4], [0, 1.6, -2.7], 0.35)],
+      [...poutre([0.4, 2.7, -1.1], [0.4, 0, -1.4], 0.35)],
+      [...poutre([-0.4, 2.7, -1.1], [-0.4, 0, -0.8], 0.35)],
+      [...poutre([0.4, 2.9, 1.2], [0.4, 3.3, 2.8], 0.3)],
+      [...poutre([0.4, 3.3, 2.8], [0.4, 2, 3], 0.26)],
+      [...poutre([-0.4, 2.7, 1.2], [-0.4, 0, 1.5], 0.32)],
+    ];
+  for (const f of [-1, 1])
+    for (let i = 0; i < 4; i++)
+      l.push([
+        boite,
+        new THREE.Matrix4().compose(
+          new Vecteur3(f * (0.9 + i * 0.35), 5 + i * 0.35, -0.5 - i * 0.45),
+          new THREE.Quaternion().setFromEuler(new THREE.Euler(-0.5, 0, -f * 0.6)),
+          new Vecteur3(0.14, 3.6 - i * 0.45, 0.8),
+        ),
+      ]);
+  return assemble(l.map(([g, m]) => [g, m, 1, 1]));
+})();
+{
+  const p = [],
+    verre = [],
+    v = [],
+    statues = [],
+    DEMI = 74;
+  const b = (w, h, l, x, y, z, bas, haut) => p.push([boite, matrice(x, y + h / 2, z, w, h, l), bas, haut]);
+  b(40, 19, DEMI * 2, 4, 0, 0, 1.1, 0.5);
+  b(46, 2.4, DEMI * 2 + 6, 2, 0, 0, 0.8, 0.8);
+  b(45, 2.2, DEMI * 2 + 4, 2.4, 18, 0, 0.9, 0.9);
+  b(42, 2.6, DEMI * 2 + 1, 3, 20.2, 0, 0.8, 0.6);
+  b(12, 25, 34, -19, 0, 0, 1.2, 0.6);
+  b(13, 2, 36, -19, 25, 0, 0.9, 0.9);
+  for (const z of [-DEMI + 3, DEMI - 3]) b(8, 24, 12, -17, 0, z, 1.2, 0.6);
+  for (let z = -DEMI + 12; z < DEMI - 8; z += 5.4) {
+    if (Math.abs(z) < 19) continue;
+    p.push([colonne, matrice(-19.4, 10.2, z, 1, 15.6, 1), 1.45, 0.75]);
+    v.push([plan, oriente(-16.1, 9.4, z + 2.7, -Math.PI / 2, 2.8, 10)]);
+  }
+  for (const z of [-11, 0, 11]) v.push([plan, oriente(-25.1, 9.5, z, -Math.PI / 2, 7, 17)]);
+  for (const z of [-15.5, -5.5, 5.5, 15.5])
+    for (const e of [-1, 1]) p.push([colonne, matrice(-26, 11.5, z + e * 0.9, 0.9, 19, 0.9), 1.5, 0.8]);
+  const armature = textureDessinee(
+    128,
+    128,
+    (x) => {
+      x.fillStyle = degrade(x, 0, 0, 0, 128, [0, '#dfe6cf'], [1, '#ffd9a0']);
+      x.fillRect(0, 0, 128, 128);
+      patine(x, 128, 128, 0.2, 0.8);
+      x.fillStyle = '#3d5148';
+      for (const q of [0, 32, 64, 96]) {
+        x.fillRect(q, 0, q ? 4 : 10, 128);
+        x.fillRect(0, q, 128, q ? 4 : 10);
+      }
+    },
+    { rep: [1, 1] },
+  );
+  const berceau = new THREE.CylinderGeometry(1, 1, 1, 24, 1, true, 0, Math.PI);
+  berceau.rotateZ(Math.PI / 2);
+  berceau.rotateY(Math.PI / 2);
+  berceau.computeBoundingBox();
+  if (berceau.boundingBox.min.y < -0.5) berceau.rotateZ(Math.PI);
+  const quadrille = (g, u, w) => {
+    const c = g.attributes.uv;
+    for (let i = 0; i < c.count; i++) c.setXY(i, c.getX(i) * u, c.getY(i) * w);
+    return g;
+  };
+  verre.push(
+    [quadrille(berceau.clone(), 6, 18), matrice(6, 22.6, 0, 16, 15, DEMI * 2 - 6)],
+    [
+      quadrille(new THREE.SphereGeometry(1, 32, 10, 0, Math.PI * 2, 0, Math.PI / 2), 16, 5),
+      matrice(4, 27, 0, 22, 21, 22),
+    ],
+    [quadrille(new THREE.CylinderGeometry(1, 1, 1, 32, 1, true), 16, 1), matrice(4, 25, 0, 22, 5, 22)],
+    [quadrille(new THREE.CylinderGeometry(1, 1, 1, 12, 1, true), 4, 1), matrice(4, 49.5, 0, 3, 4, 3)],
+  );
+  p.push(
+    [new THREE.CylinderGeometry(3.6, 3.6, 0.7, 14), matrice(4, 51.6, 0), 0.8, 0.8],
+    [boite, matrice(4, 57, 0, 0.35, 11, 0.35), 0.7, 0.7],
+  );
+  for (const z of [-DEMI + 3, DEMI - 3])
+    for (const e of [-2.6, 2.6]) statues.push([chevalAile, matrice(-17, 24, z + e, 1.1, 1.1, 1.1)]);
+  const drapeau = [];
+  for (let i = 0; i < 3; i++) drapeau.push([plan, matrice(5.3 + i * 2.2, 60.4, 0, 2.2, 4.4, 1)]);
+  const couleurs = [];
+  for (const c of ['#1d3f8f', '#f2efe6', '#c8202c'].map(couleur))
+    for (let i = 0; i < 6; i++) couleurs.push(c.r, c.g, c.b);
+  const geometrieDrapeau = fusionne(drapeau);
+  geometrieDrapeau.setAttribute('color', new THREE.Float32BufferAttribute(couleurs, 3));
+  /* dessiné pour la rive gauche de l'image, retourné pour l'autre rive */
+  const { s } = TROUEES[1],
+    versSeine = new THREE.Matrix4().makeRotationY(s > 0 ? 0 : Math.PI);
+  poseMonument(
+    TROUEES[1],
+    45,
+    [
+      [assemble(p), pierreMonument],
+      [
+        fusionne(verre),
+        new THREE.MeshBasicMaterial({
+          map: armature,
+          color: rvb(0.6, 0.5, 0.36),
+          side: THREE.DoubleSide,
+        }),
+      ],
+      [fusionne(v), fenetre],
+      [assemble(statues.map(([g, m]) => [g, m, 1, 1])), dorure],
+      [
+        geometrieDrapeau,
+        new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide }),
+      ],
+    ].map(([g, m]) => [g.applyMatrix4(versSeine), m]),
+  );
+}
+
+/* Invalides : dôme doré */
+{
+  const p = [],
+    toit = [],
+    v = [],
+    or = [];
+  const b = (w, h, l, x, y, z, bas, haut) => p.push([boite, matrice(x, y + h / 2, z, w, h, l), bas, haut]);
+  b(14, 17, 96, -16, 0, 0, 1.1, 0.5);
+  b(15.4, 1.2, 97, -16, 17, 0, 0.9, 0.9);
+  toit.push([formeMansarde, matrice(-16, 20.9, 0, 14.4, 5.6, 96)]);
+  for (let z = -44; z <= 44; z += 5.5) {
+    if (Math.abs(z) < 10) continue;
+    for (const y of [5, 12.4]) v.push([plan, oriente(-23.1, y, z, -Math.PI / 2, 2.2, 4.6)]);
+  }
+  b(16, 24, 19, -17, 0, 0, 1.2, 0.6);
+  toit.push([
+    prisme,
+    matrice(-17, 24, 0)
+      .multiply(new THREE.Matrix4().makeRotationY(Math.PI / 2))
+      .multiply(new THREE.Matrix4().makeScale(20, 5, 17)),
+  ]);
+  v.push([plan, oriente(-25.1, 9, 0, -Math.PI / 2, 8, 17)]);
+  for (const z of [-8, -5.6, 5.6, 8]) p.push([colonne, matrice(-25.8, 12, z, 0.9, 22, 0.9), 1.5, 0.8]);
+  b(36, 33, 36, 8, 0, 0, 1, 0.6);
+  b(38, 1.8, 38, 8, 33, 0, 0.9, 0.9);
+  const rond = (r, h, y, bas, haut) =>
+    p.push([new THREE.CylinderGeometry(r, r, h, 32), matrice(8, y + h / 2, 0), bas, haut]);
+  rond(13.2, 17, 34.8, 1.2, 0.7);
+  rond(15.6, 1.4, 51.8, 1, 1);
+  rond(13, 7, 53.2, 1, 0.7);
+  rond(14.4, 1.2, 60.2, 1, 1);
+  for (let i = 0; i < 24; i++) {
+    const a = (i / 24) * 6.2832;
+    p.push([
+      colonne,
+      matrice(8 + Math.cos(a) * 14.6, 43.3, Math.sin(a) * 14.6, 0.75, 17, 0.75),
+      1.5,
+      0.9,
+    ]);
+    if (i % 2)
+      v.push([
+        plan,
+        oriente(8 + Math.cos(a) * 13.35, 43.5, Math.sin(a) * 13.35, Math.PI / 2 - a, 2.4, 10),
+      ]);
+  }
+  const profil = [];
+  for (let i = 0; i <= 14; i++) {
+    const a = (i / 14) * 1.42;
+    profil.push(new THREE.Vector2(13.4 * Math.cos(a), 61.4 + 22 * Math.sin(a)));
+  }
+  toit.push([new THREE.LatheGeometry(profil, 36), matrice(8, 0, 0)]);
+  /* côtes et trophées dorés */
+  for (let i = 0; i < 12; i++) {
+    const a = (i / 12) * 6.2832,
+      point = (q, r = 0.15) => [
+        8 + Math.cos(a) * (profil[q].x + r),
+        profil[q].y,
+        Math.sin(a) * (profil[q].x + r),
+      ],
+      milieu = a + Math.PI / 12;
+    for (let q = 0; q < 14; q += 2) or.push([...poutre(point(q), point(Math.min(14, q + 2)), 1), 1.2, 1.2]);
+    for (const q of [2, 5, 8])
+      or.push([
+        boite,
+        new THREE.Matrix4().compose(
+          new Vecteur3(
+            8 + Math.cos(milieu) * profil[q].x,
+            profil[q].y,
+            Math.sin(milieu) * profil[q].x,
+          ),
+          new THREE.Quaternion().setFromAxisAngle(AXE_Y, -milieu),
+          new Vecteur3(0.8, 4.6 - q * 0.2, 3.6 - q * 0.26),
+        ),
+        1,
+        1,
+      ]);
+  }
+  or.push(
+    [new THREE.CylinderGeometry(3.1, 3.4, 1.4, 16), matrice(8, 83.6, 0), 1.2, 1.2],
+    [new THREE.CylinderGeometry(1.9, 1.9, 8, 10), matrice(8, 88, 0), 1.4, 1],
+    [new THREE.CylinderGeometry(2.6, 2.6, 0.8, 14), matrice(8, 92.2, 0), 1.2, 1.2],
+    [new THREE.ConeGeometry(2, 14, 10), matrice(8, 99.6, 0), 1.2, 1],
+  );
+  const versSeine = new THREE.Matrix4().makeRotationY(TROUEES[2].s > 0 ? 0 : Math.PI);
+  poseMonument(
+    TROUEES[2],
+    50,
+    [
+      [assemble(p), pierreMonument],
+      [fusionne(toit), plomb],
+      [fusionne(v), fenetre],
+      [assemble(or), dorure],
+    ].map(([g, m]) => [g.applyMatrix4(versSeine), m]),
+  );
+}
+
+/* Tour Eiffel : toujours visible, comme l'horloge (sa distance est compressée dans boucle.js) */
+const tourEiffel = new THREE.Group();
+tourEiffel.scale.setScalar(1.25);
+scene.add(tourEiffel);
+const DEMI_LARGEURS = [
+  [0, 62.5],
+  [28, 47],
+  [57, 35],
+  [86, 26],
+  [115, 19.5],
+  [160, 12.6],
+  [210, 8.4],
+  [276, 5],
+];
+const demiLargeurEiffel = (y) => {
+  for (let i = 1; i < DEMI_LARGEURS.length; i++) {
+    const [y0, l0] = DEMI_LARGEURS[i - 1],
+      [y1, l1] = DEMI_LARGEURS[i];
+    if (y <= y1) return interpole(l0, l1, (y - y0) / (y1 - y0));
+  }
+  return 5;
+};
+const ampoules = [];
+{
+  const l = [],
+    lueurs = [];
+  /* un tronçon de treillis entre deux carrés horizontaux [centre x, centre z, demi-côté] */
+  const treillis = (y0, [x0, z0, r0], y1, [x1, z1, r1], e) => {
+    const COINS = [
+      [-1, -1],
+      [1, -1],
+      [1, 1],
+      [-1, 1],
+    ];
+    COINS.forEach(([a, c], i) => {
+      const [f, g] = COINS[(i + 1) % 4],
+        bas = [x0 + a * r0, y0, z0 + c * r0],
+        haut = [x1 + a * r1, y1, z1 + c * r1],
+        bas2 = [x0 + f * r0, y0, z0 + g * r0],
+        haut2 = [x1 + f * r1, y1, z1 + g * r1];
+      l.push(
+        poutre(bas, haut, e),
+        poutre(bas, haut2, e * 0.55),
+        poutre(bas2, haut, e * 0.55),
+        poutre(haut, haut2, e * 0.6),
+      );
+      ampoules.push(...haut, ...bas.map((v, k) => (v + haut2[k]) / 2));
+    });
+  };
+  const ETAGES = [0, 14, 28, 42, 57, 71, 86, 100, 115];
+  for (let i = 1; i < ETAGES.length; i++)
+    for (const a of [-1, 1])
+      for (const c of [-1, 1]) {
+        const carre = (y) => {
+          const w = demiLargeurEiffel(y),
+            r = interpole(12.5, 5.2, y / 115);
+          return [a * (w - r), c * (w - r), r];
+        };
+        treillis(ETAGES[i - 1], carre(ETAGES[i - 1]), ETAGES[i], carre(ETAGES[i]), 2.3);
+      }
+  for (let y = 115, pas = 15; y < 276; pas *= 0.94) {
+    const y1 = Math.min(276, y + pas);
+    treillis(y, [0, 0, demiLargeurEiffel(y)], y1, [0, 0, demiLargeurEiffel(y1)], 2);
+    y = y1;
+  }
+  for (const [y, w, h] of [
+    [57, 74, 5],
+    [62, 70, 2],
+    [115, 43, 4],
+    [119, 38, 2.5],
+    [276, 16, 3],
+    [279, 12, 6],
+    [286, 8, 5],
+  ])
+    l.push([boite, matrice(0, y + h / 2, 0, w, h, w)]);
+  l.push(
+    [new THREE.SphereGeometry(4, 12, 8), matrice(0, 291, 0)],
+    poutre([0, 292, 0], [0, 330, 0], 1.5),
+  );
+  for (const angle of [0, Math.PI / 2])
+    for (const z of [-46, 46])
+      l.push([
+        new THREE.TorusGeometry(37, 1.5, 5, 24, Math.PI),
+        new THREE.Matrix4().makeRotationY(angle).multiply(matrice(0, 13, z)),
+      ]);
+  const charpente = fusionne(l),
+    positions = charpente.attributes.position,
+    couleurs = [];
+  for (let i = 0; i < positions.count; i++) {
+    const y = positions.getY(i),
+      k = 0.62 + 0.5 * Math.exp(-((y % 58) / 26)) + (y > 270 ? 0.5 : 0);
+    couleurs.push(k, k * 0.56, k * 0.17);
+  }
+  charpente.setAttribute('color', new THREE.Float32BufferAttribute(couleurs, 3));
+  tourEiffel.add(
+    new THREE.Mesh(
+      charpente,
+      new THREE.MeshBasicMaterial({ vertexColors: true, fog: false, color: rvb(1.05, 1, 0.95) }),
+    ),
+  );
+  /* lueur intérieure : la tour reste pleine et lisible de loin */
+  for (let i = 5; i < DEMI_LARGEURS.length; i++) {
+    const [y0, r0] = DEMI_LARGEURS[i - 1],
+      [y1, r1] = DEMI_LARGEURS[i];
+    lueurs.push([
+      new THREE.CylinderGeometry(r1 * 1.35, r0 * 1.35, y1 - y0, 4, 1, true).rotateY(Math.PI / 4),
+      matrice(0, (y0 + y1) / 2, 0),
+    ]);
+  }
+  tourEiffel.add(
+    new THREE.Mesh(
+      fusionne(lueurs),
+      new THREE.MeshBasicMaterial({
+        color: rvb(0.16, 0.08, 0.022),
+        blending: THREE.AdditiveBlending,
+        transparent: true,
+        depthWrite: false,
+        fog: false,
+      }),
+    ),
+  );
+}
+/* phare : deux faisceaux opposés */
+const phare = new THREE.Group();
+phare.position.y = 291;
+tourEiffel.add(phare);
+{
+  const LONG = 420,
+    cone = new THREE.CylinderGeometry(15, 1, LONG, 20, 8, true),
+    positions = cone.attributes.position,
+    couleurs = [];
+  for (let i = 0; i < positions.count; i++) {
+    const k = Math.pow(1 - (positions.getY(i) / LONG + 0.5), 2);
+    couleurs.push(k, k * 0.95, k * 0.85);
+  }
+  cone.setAttribute('color', new THREE.Float32BufferAttribute(couleurs, 3));
+  cone.translate(0, LONG / 2, 0);
+  const matierePhare = new THREE.MeshBasicMaterial({
+    color: rvb(0.11, 0.12, 0.135),
+    vertexColors: true,
+    blending: THREE.AdditiveBlending,
+    transparent: true,
+    depthWrite: false,
+    side: THREE.DoubleSide,
+    fog: false,
+  });
+  for (const f of [-1, 1]) {
+    const faisceau = new THREE.Mesh(cone, matierePhare);
+    faisceau.rotation.z = (f * Math.PI) / 2 - f * 0.05;
+    phare.add(faisceau);
+  }
+}
+/* scintillement de minuit */
+const matiereScintillement = new THREE.ShaderMaterial({
+  uniforms: {
+    t: matiereParticules.uniforms.t,
+    h: matiereParticules.uniforms.h,
+    force: { value: 0 },
+    rythme: { value: calme ? 1.2 : 9 },
+  },
+  transparent: true,
+  depthWrite: false,
+  blending: THREE.AdditiveBlending,
+  vertexShader: `
+uniform float t,h,force,rythme;
+varying float k;
+void main(){
+  float n=fract(sin(dot(position,vec3(12.9898,78.233,37.719)))*43758.5453);
+  k=force*pow(.5+.5*sin(t*rythme*(.7+n*.6)+n*44.),10.);
+  vec4 m=modelViewMatrix*vec4(position,1.);
+  gl_Position=projectionMatrix*m;
+  gl_PointSize=clamp(9.*h/max(-m.z,1.),2.,40.);
+}
+`,
+  fragmentShader: `
+precision highp float;
+varying float k;
+void main(){
+  vec2 p=abs(gl_PointCoord-.5)*2.;
+  float d=max(0.,1.-length(p)),e=max(0.,1.-p.x*9.)*(1.-p.y)+max(0.,1.-p.y*9.)*(1.-p.x);
+  gl_FragColor=vec4(vec3(1.,.96,.88)*(d*d*1.6+e)*k*5.,1.);
+}
+`,
+});
+const scintillement = (() => {
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(ampoules, 3));
+  const m = new THREE.Points(g, matiereScintillement);
+  m.frustumCulled = false;
+  tourEiffel.add(m);
+  return m;
+})();
+function animeTourEiffel(dt, reste, minuit) {
+  /* plus près de l'axe au départ, pour que les toits n'en cachent que le pied */
+  tourEiffel.position.set(165 - reste * 0.014, 0, -LONGUEUR + reste - 500 - reste * 0.15);
+  if (!calme) phare.rotation.y = temps * 0.35;
+  const force = matiereScintillement.uniforms.force;
+  force.value = interpole(force.value, minuit ? 1 : 0, 1 - Math.exp(-2.5 * dt));
+  scintillement.visible = force.value > 0.01;
+}
+
+/* ---------- Ponts : Pont Neuf, pont Alexandre III, pont des Arts ---------- */
+/*
+ * Les trois ponts ont exactement les mêmes ouvertures (voir sousPont dans etat.js) : seul l'habillage change.
+ * Rien ne dépasse du tablier entre x = -24 et x = 24, car la fusée passe aussi par-dessus.
+ */
+const ARCHES = [
+    [-22, 7],
+    [0, 11],
+    [22, 7],
+  ],
+  HAUTEUR_TABLIER = 21;
+const vecteur2 = (a) => new THREE.Vector2(...a);
+const formePont = (() => {
+  const s = new THREE.Shape();
+  s.moveTo(-36, 0);
+  for (const [c, w] of ARCHES) {
+    s.lineTo(c - w, 0);
+    s.lineTo(c - w, 10);
+    s.absellipse(c, 10, w, 6.5, Math.PI, 0, true);
+    s.lineTo(c + w, 0);
+  }
+  s.lineTo(36, 0);
+  s.lineTo(36, HAUTEUR_TABLIER);
+  s.lineTo(-36, HAUTEUR_TABLIER);
+  const g = new THREE.ExtrudeGeometry(s, { depth: 8, bevelEnabled: false, curveSegments: 26 });
+  g.translate(0, 0, -4);
+  return g;
+})();
+/* point du contour d'une arche, a de 0 à π, agrandi de `marge` */
+const surArche = ([c, w], a, marge, z) => [
+  c + Math.cos(a) * (w + marge),
+  10 + Math.sin(a) * (6.5 + marge),
+  z,
+];
+const matierePierrePont = texturesPhoto
+  ? matiere({ ...matierePhoto(texturesPhoto.quai, [1 / 8, 1 / 8]), color: rvb(0.86, 1, 1.22) })
+  : (() => {
+      const couleurPont = creeToile(1024, 1024),
+        reliefPont = creeToile(1024, 1024);
+      pierre(couleurPont, reliefPont, 1024, 1024, 64, 150, '#a89a7e');
+      return matiere({
+        map: textureDepuis(couleurPont, { rep: [1 / 15, 1 / 15] }),
+        bumpMap: textureDepuis(reliefPont, { lin: 1, rep: [1 / 15, 1 / 15] }),
+        bumpScale: 0.35,
+        roughness: 0.88,
+      });
+    })();
+const matiereOrnePont = matiere({ color: rvb(0.4, 0.34, 0.25), roughness: 0.85 }),
+  matiereLanterne = new THREE.MeshBasicMaterial({ color: rvb(5.5, 3.3, 1.5) });
+const ponts = [];
+const ajoutePont = (parties, lampes) => {
+  const boules = lampes.map(([x, y, z]) => [new THREE.SphereGeometry(0.5, 10, 8), matrice(x, y, z)]);
+  ponts.push({ parties: [...parties, [fusionne(boules), matiereLanterne]], lampes });
+};
+/* candélabre à trois globes */
+function candelabre(l, lampes, x, z) {
+  l.push(
+    [new THREE.CylinderGeometry(0.5, 0.75, 1.6, 8), matrice(x, 22.2, z)],
+    [new THREE.CylinderGeometry(0.14, 0.24, 4.6, 8), matrice(x, 25, z)],
+    [boite, matrice(x, 26.2, z, 2.2, 0.18, 0.18)],
+  );
+  lampes.push([x, 27.8, z], [x - 1.1, 26.8, z], [x + 1.1, 26.8, z]);
+}
+const balustre = new THREE.LatheGeometry(
+  [
+    [0.16, 0],
+    [0.24, 0.35],
+    [0.12, 0.8],
+    [0.16, 1],
+  ].map(vecteur2),
+  6,
+);
+
+/* Pont Neuf : pierre, tourelles en demi-lune au-dessus des piles, mascarons sous la corniche */
+{
+  const l = [],
+    lampes = [];
+  for (const [c, w] of ARCHES) {
+    const n = w > 8 ? 25 : 19;
+    for (let i = 0; i < n; i++) {
+      const a = (Math.PI * (i + 0.5)) / n,
+        m = new THREE.Matrix4()
+          .makeTranslation(c + Math.cos(a) * (w + 0.75), 10 + Math.sin(a) * 7.2, 0)
+          .multiply(
+            new THREE.Matrix4().makeRotationZ(Math.atan2(Math.sin(a) * w, Math.cos(a) * 6.5)),
+          )
+          .multiply(new THREE.Matrix4().makeScale(1.7, ((Math.PI * (w + 6.5)) / 2 / n) * 0.9, 8.5));
+      l.push([boite, m]);
+    }
+  }
+  l.push([boite, matrice(0, 21.1, 0, 72, 0.7, 9.4)]);
+  for (const z of [-4.2, 4.2]) {
+    const f = Math.sign(z);
+    for (const x of [-13, 13]) {
+      l.push(
+        [new THREE.CylinderGeometry(1.7, 1.9, 11, 14), matrice(x, 5.5, z)],
+        [new THREE.ConeGeometry(1.9, 1.8, 14), matrice(x, 11.9, z)],
+        /* demi-lune : cul-de-lampe puis tourelle ouverte sur le tablier */
+        [new THREE.CylinderGeometry(2.6, 1.1, 3.4, 16), matrice(x, 16.6, z)],
+        [new THREE.CylinderGeometry(2.6, 2.6, 3, 16), matrice(x, 19.7, z)],
+        [new THREE.CylinderGeometry(2.9, 2.9, 0.5, 16), matrice(x, 21.4, z)],
+      );
+      const bord = new THREE.TorusGeometry(2.6, 0.2, 5, 16, Math.PI);
+      l.push([
+        bord,
+        matrice(x, 22.75, z).multiply(new THREE.Matrix4().makeRotationX((f * Math.PI) / 2)),
+      ]);
+      for (let i = 0; i <= 8; i++) {
+        const a = (i / 8) * Math.PI;
+        l.push([
+          balustre,
+          matrice(x + Math.cos(a) * 2.6, 21.6, z + f * Math.sin(a) * 2.6, 1, 1.1, 1),
+        ]);
+      }
+    }
+    l.push([boite, matrice(0, 22.75, z, 72, 0.28, 0.6)]);
+    for (let x = -35; x <= 35; x += 1)
+      if (Math.abs(Math.abs(x) - 13) > 2.6) l.push([balustre, matrice(x, 21.45, z, 1, 1.2, 1)]);
+    for (let x = -35; x <= 35; x += 1.4)
+      l.push(
+        [boite, matrice(x, 20.2, z + f * 0.25, 0.55, 1.1, 0.9)],
+        [boite, matrice(x, 19.5, z + f * 0.1, 0.4, 0.5, 0.6)],
+      );
+    for (const x of [-27.5, 27.5]) candelabre(l, lampes, x, z);
+  }
+  ajoutePont(
+    [
+      [formePont, matierePierrePont],
+      [fusionne(l), matiereOrnePont],
+    ],
+    lampes,
+  );
+}
+
+/* Pont Alexandre III : métal clair, guirlandes dorées, colonnes et chevaux ailés */
+{
+  const l = [],
+    pierres = [],
+    or = [],
+    lampes = [];
+  const metal = matiere({
+    map: textureDessinee(
+      256,
+      256,
+      (x) => {
+        x.fillStyle = '#93a39b';
+        x.fillRect(0, 0, 256, 256);
+        patine(x, 256, 256, 0.15, 0.5);
+        for (let i = 0; i < 256; i += 64) {
+          x.fillStyle = 'rgba(20,32,30,.55)';
+          x.fillRect(i, 0, 7, 256);
+          x.fillStyle = 'rgba(235,245,238,.4)';
+          x.fillRect(i + 7, 0, 5, 256);
+          x.fillStyle = 'rgba(20,32,30,.6)';
+          for (let j = 8; j < 256; j += 16) x.fillRect(i + 16, j, 3, 3);
+        }
+        x.fillStyle = 'rgba(20,32,30,.45)';
+        x.fillRect(0, 0, 256, 6);
+      },
+      { rep: [1 / 7, 1 / 7] },
+    ),
+    roughness: 0.45,
+    metalness: 0.35,
+    emissive: rvb(0.018, 0.018, 0.014),
+    envMapIntensity: 1.8,
+  });
+  for (const x of [-13, 13]) pierres.push([boite, matrice(x, 4.5, 0, 4.2, 9, 9.4)]);
+  l.push([boite, matrice(0, 21.1, 0, 72, 0.7, 9.4)]);
+  for (const z of [-4.2, 4.2]) {
+    const f = Math.sign(z);
+    for (const arche of ARCHES) {
+      const n = arche[1] > 8 ? 22 : 16;
+      for (let i = 0; i < n; i++)
+        or.push([
+          ...poutre(
+            surArche(arche, (Math.PI * i) / n, 0.45, z),
+            surArche(arche, (Math.PI * (i + 1)) / n, 0.45, z),
+            0.55,
+          ),
+          1,
+          1,
+        ]);
+      /* cartouche à la clé de l'arche */
+      or.push(
+        [new THREE.SphereGeometry(1, 12, 8), matrice(arche[0], 18.9, z + f * 0.2, 1.5, 1.7, 0.6), 1, 1],
+        [new THREE.SphereGeometry(1, 10, 6), matrice(arche[0] - 1.9, 18.6, z, 1.1, 0.6, 0.4), 1, 1],
+        [new THREE.SphereGeometry(1, 10, 6), matrice(arche[0] + 1.9, 18.6, z, 1.1, 0.6, 0.4), 1, 1],
+      );
+    }
+    for (let x = -34; x <= 34; x += 4)
+      or.push([
+        new THREE.TorusGeometry(1.7, 0.17, 5, 10, Math.PI),
+        matrice(x, 20.6, z + f * 0.35).multiply(new THREE.Matrix4().makeRotationZ(Math.PI)),
+        1,
+        1,
+      ]);
+    l.push([boite, matrice(0, 22.75, z, 72, 0.28, 0.5)]);
+    for (let x = -35; x <= 35; x += 1) l.push([balustre, matrice(x, 21.45, z, 1, 1.2, 1)]);
+    for (const x of [-26.5, 26.5]) candelabre(or, lampes, x, z);
+    for (const x of [-31, 31]) {
+      const c = z * 0.75;
+      pierres.push(
+        [boite, matrice(x, 13, c, 4.4, 26, 3.6)],
+        [boite, matrice(x, 26.4, c, 4.9, 1, 3.9)],
+        [boite, matrice(x, 32, c, 2.3, 10.5, 2.3)],
+        [boite, matrice(x, 38, c, 4.4, 1.5, 3.7)],
+      );
+      for (const q of [-1.4, 1.4])
+        for (const e of [-1.1, 1.1])
+          pierres.push([colonne, matrice(x + q, 32, c + e, 0.5, 10.5, 0.5)]);
+      or.push([
+        chevalAile,
+        matrice(x, 38.7, c)
+          .multiply(new THREE.Matrix4().makeRotationY((-Math.sign(x) * Math.PI) / 2))
+          .multiply(new THREE.Matrix4().makeScale(0.85, 0.85, 0.85)),
+        1.3,
+        1.3,
+      ]);
+    }
+  }
+  ajoutePont(
+    [
+      [formePont, metal],
+      [fusionne(l), metal],
+      [assemble(pierres.map(([g, m]) => [g, m, 0.55, 0.5])), pierreMonument],
+      [assemble(or.map(([g, m]) => [g, m, 0.8, 0.8])), dorure],
+    ],
+    lampes,
+  );
+}
+
+/* Pont des Arts : arcs et treillis de métal, tablier de bois */
+{
+  const l = [],
+    pierres = [],
+    lampes = [];
+  for (const x of [-13, 13])
+    pierres.push([boite, matrice(x, 5, 0, 4, 10, 9.4)], [boite, matrice(x, 10.2, 0, 4.6, 0.8, 9.8)]);
+  for (const x of [-32.5, 32.5]) pierres.push([boite, matrice(x, 10.5, 0, 7, 21, 9)]);
+  /* bas du treillis pour une abscisse donnée : le contour des arches */
+  const sousTreillis = (x) => {
+    for (const [c, w] of ARCHES) {
+      const u = (x - c) / (w + 0.35);
+      if (Math.abs(u) < 1) return 10 + 6.85 * Math.sqrt(1 - u * u);
+    }
+    return 10;
+  };
+  for (const z of [-3.9, 0, 3.9]) {
+    for (const arche of ARCHES)
+      for (let i = 0; i < 16; i++)
+        l.push(
+          poutre(
+            surArche(arche, (Math.PI * i) / 16, 0.4, z),
+            surArche(arche, (Math.PI * (i + 1)) / 16, 0.4, z),
+            0.75,
+          ),
+        );
+    let precedent = -29;
+    for (let x = -28; x <= 29; x++) {
+      l.push(poutre([x, sousTreillis(x), z], [x, 20.7, z], 0.26));
+      if (z) l.push(poutre([precedent, sousTreillis(precedent), z], [x, 20.7, z], 0.2));
+      precedent = x;
+    }
+    if (!z) continue;
+    for (const [y, e] of [
+      [21.6, 0.12],
+      [22.1, 0.12],
+      [22.8, 0.24],
+    ])
+      l.push([boite, matrice(0, y, z * 1.08, 72, e, e)]);
+    for (let x = -36; x <= 36; x += 1.5)
+      l.push([boite, matrice(x, 21.9, z * 1.08, 0.12, 1.7, 0.12)]);
+    for (const x of [-28.5, 28.5]) candelabre(l, lampes, x, z);
+  }
+  const fer = matiere({
+    color: rvb(0.1, 0.16, 0.14),
+    roughness: 0.5,
+    metalness: 0.35,
+    emissive: rvb(0.03, 0.026, 0.017),
+    envMapIntensity: 2,
+  });
+  ajoutePont(
+    [
+      [fusionne(l), fer],
+      [
+        fusionne([[boite, matrice(0, 20.95, 0, 72, 0.7, 9)]]),
+        matiere({ color: rvb(0.13, 0.08, 0.045), roughness: 0.85 }),
+      ],
+      [fusionne(pierres), matiereOrnePont],
+    ],
+    lampes,
+  );
+}
+
 /* ---------- Fusée ---------- */
 const fusee = new THREE.Group(),
   coque = new THREE.Group();
@@ -2347,9 +3761,8 @@ fusee.add(torche);
  * d = distance depuis le départ, r = rayon de collision, o = objet 3D.
  *
  * Clés de FORMES et MATIERES : ann = anneau, bal = ballon, nac = nacelle, lan = lanterne,
- * etin = étincelle, bou = bouchon, btl = bouteille, etq = étiquette, gou = goulot, orne = ornements du pont.
+ * etin = étincelle, bou = bouchon, btl = bouteille, etq = étiquette, gou = goulot.
  */
-const vecteur2 = (a) => new THREE.Vector2(...a);
 const FORMES = {
   ann: new THREE.TorusGeometry(6, 0.3, 18, 90),
   ann2: new THREE.TorusGeometry(5.68, 0.09, 8, 90),
@@ -2415,67 +3828,6 @@ const FORMES = {
     40,
   ),
 };
-{
-  const s = new THREE.Shape();
-  s.moveTo(-36, 0);
-  for (const [c, w] of [
-    [-22, 7],
-    [0, 11],
-    [22, 7],
-  ]) {
-    s.lineTo(c - w, 0);
-    s.lineTo(c - w, 10);
-    s.absellipse(c, 10, w, 6.5, Math.PI, 0, true);
-    s.lineTo(c + w, 0);
-  }
-  s.lineTo(36, 0);
-  s.lineTo(36, 21);
-  s.lineTo(-36, 21);
-  FORMES.pont = new THREE.ExtrudeGeometry(s, { depth: 8, bevelEnabled: false, curveSegments: 26 });
-  FORMES.pont.translate(0, 0, -4);
-  /* voussoirs, piles, corniche et balustrade */
-  const l = [];
-  for (const [c, w] of [
-    [-22, 7],
-    [0, 11],
-    [22, 7],
-  ]) {
-    const n = w > 8 ? 25 : 19;
-    for (let i = 0; i < n; i++) {
-      const a = (Math.PI * (i + 0.5)) / n,
-        m = new THREE.Matrix4()
-          .makeTranslation(c + Math.cos(a) * (w + 0.75), 10 + Math.sin(a) * 7.2, 0)
-          .multiply(
-            new THREE.Matrix4().makeRotationZ(Math.atan2(Math.sin(a) * w, Math.cos(a) * 6.5)),
-          )
-          .multiply(new THREE.Matrix4().makeScale(1.7, ((Math.PI * (w + 6.5)) / 2 / n) * 0.9, 8.5));
-      l.push([boite, m]);
-    }
-  }
-  for (const x of [-13, 13])
-    l.push(
-      [new THREE.CylinderGeometry(1.7, 1.9, 11, 14), matrice(x, 5.5, 4.2)],
-      [new THREE.CylinderGeometry(1.7, 1.9, 11, 14), matrice(x, 5.5, -4.2)],
-    );
-  l.push([boite, matrice(0, 21.1, 0, 72, 0.7, 9.4)]);
-  const ba = new THREE.LatheGeometry(
-    [
-      [0.16, 0],
-      [0.24, 0.35],
-      [0.12, 0.8],
-      [0.16, 1],
-    ].map(vecteur2),
-    6,
-  );
-  for (const z of [-4.2, 4.2]) {
-    l.push([boite, matrice(0, 22.75, z, 72, 0.28, 0.6)]);
-    for (let x = -35; x <= 35; x += 1) l.push([ba, matrice(x, 21.45, z, 1, 1.2, 1)]);
-  }
-  FORMES.orne = fusionne(l);
-}
-const pontCouleur = creeToile(1024, 1024),
-  pontRelief = creeToile(1024, 1024);
-pierre(pontCouleur, pontRelief, 1024, 1024, 64, 150, '#8d8168');
 const oeil = (w, h, f) => textureDessinee(w, h, f);
 const MATIERES = {
   ann: matiere({
@@ -2487,15 +3839,6 @@ const MATIERES = {
   }),
   pris: matiere({ color: rvb(0.2, 0.8, 0.7), emissive: rvb(0.2, 1.4, 1.1) }),
   neon: new THREE.MeshBasicMaterial({ color: rvb(4.2, 2.5, 1) }),
-  pont: texturesPhoto
-    ? matiere({ ...matierePhoto(texturesPhoto.quai, [1 / 8, 1 / 8]), color: rvb(0.72, 0.92, 1.25) })
-    : matiere({
-        map: textureDepuis(pontCouleur, { rep: [1 / 15, 1 / 15] }),
-        bumpMap: textureDepuis(pontRelief, { lin: 1, rep: [1 / 15, 1 / 15] }),
-        bumpScale: 0.35,
-        roughness: 0.88,
-      }),
-  orne: matiere({ color: rvb(0.33, 0.28, 0.21), roughness: 0.85 }),
   lan: new THREE.MeshBasicMaterial({
     side: THREE.DoubleSide,
     color: rvb(2.1, 1.5, 1.2),
@@ -2732,12 +4075,13 @@ function creeParcours(graine) {
       place(o, distance, routeX, routeY);
       circuit.ann.push({ d: distance, x: routeX, y: routeY, o, etat: 0 });
     } else if (i % 8 === 6 && i < 50) {
-      const o = place(new THREE.Mesh(FORMES.pont, MATIERES.pont), distance, 0, 0),
+      const pont = ponts[((i - 6) / 8) % ponts.length],
+        o = place(new THREE.Group(), distance, 0, 0),
         n = new THREE.Mesh(boite, neige);
+      for (const [geometrie, mat] of pont.parties) o.add(new THREE.Mesh(geometrie, mat));
       n.scale.set(72, 0.3, 7.8);
       n.position.y = 21.5;
       o.add(n);
-      o.add(new THREE.Mesh(FORMES.orne, MATIERES.orne));
       const q = [],
         c = [];
       for (let k = -34; k <= 34; k += 3.4) {
@@ -2746,6 +4090,13 @@ function creeParcours(graine) {
         c.push(t.r, t.g, t.b);
       }
       o.add(points(q, c, haloPont));
+      o.add(
+        points(
+          pont.lampes.flat(),
+          pont.lampes.flatMap(() => [1, 0.62, 0.28]),
+          haloLampesPont,
+        ),
+      );
       circuit.obs.push({ t: 'pont', d: distance, o });
     } else if (i > 2 && i % 2) {
       const sorte = tirage(),
@@ -2867,6 +4218,7 @@ function creeParcours(graine) {
   groupe.add(circuit.im, circuit.ih);
 }
 const haloPont = matiereHalo(1.7, 1, 2.2),
+  haloLampesPont = matiereHalo(5, 0.4),
   haloEtincelle = matiereHalo(4.6, 1, 1.5, etoile);
 MATIERES.feu = new THREE.SpriteMaterial({
   map: halo,
@@ -3715,6 +5067,7 @@ function trame(dureeBrute, muette) {
     eloignement = 120 + reste * 0.2,
     zTour = partie.issue === 'gagne' ? -LONGUEUR - 120 : -partie.d - eloignement;
   tour.position.z = zTour;
+  animeTourEiffel(dt, reste, partie.issue === 'gagne' ? partie.fin > 2.2 : partie.issue === 'tard');
   let heure = partie.mode === 'accueil' ? HEURE_DEPART : HEURE_DEPART + partie.t;
   if (partie.issue === 'gagne')
     heure = interpole(heure, 86400, adoucit(borne(partie.fin / 2.2, 0, 1)));
@@ -3965,6 +5318,7 @@ function rendReflet() {
   eau.visible = flocons.visible = false;
   matiereParticules.uniforms.h.value = echellePoints * echelleReflet;
   afficheTroncons([520, 330, 240][niveau], true);
+  afficheMonuments([520, 330, 240][niveau]);
   moteur.setRenderTarget(cibleReflet);
   moteur.render(scene, cameraReflet);
   eau.visible = flocons.visible = true;
@@ -3974,6 +5328,7 @@ function rendImage() {
   if (!niveau || nbRendus++ % 2 === 0) rendReflet();
   matiereParticules.uniforms.h.value = echellePoints;
   afficheTroncons([930, 700, 520][niveau]);
+  afficheMonuments([930, 700, 520][niveau]);
   if (!HDR) {
     moteur.setRenderTarget(null);
     moteur.render(scene, camera);

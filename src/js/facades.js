@@ -215,12 +215,22 @@ const corps = [[], [], [], []],
   neigeBalcons = [],
   grilles = [],
   lucarnes = [],
-  neigeLucarnes = [];
+  neigeLucarnes = [],
+  tourelles = [[], [], [], []],
+  teintesTourelles = [[], [], [], []],
+  coupoles = [],
+  pointesCoupoles = [],
+  stores = [],
+  teintesStores = [];
+const COULEURS_STORES = ['#8c1f1a', '#1c4a34', '#1d2f55', '#a8752a'].map(couleur);
 for (const s of [-1, 1])
   for (let rang = 0; rang < 2; rang++)
     for (let z = 140; z > -FIN_VILLE; z -= 27) {
-      const h = (rang ? 46 : 29) + hasardVille() * 9,
-        x = s * (DEMI_FLEUVE + 25 + rang * 34 + hasardVille() * 1.2),
+      const trouee = dansTrouee(s, z);
+      if (trouee && !rang) continue;
+      /* derrière un monument, le second rang recule */
+      const h = (trouee ? 30 : rang ? 46 : 29) + hasardVille() * 9,
+        x = s * (DEMI_FLEUVE + 25 + rang * 34 + (trouee ? 62 : 0) + hasardVille() * 1.2),
         w = 26.6,
         k = (hasardVille() * 4) | 0,
         v = 0.72 + hasardVille() * 0.42,
@@ -249,8 +259,62 @@ for (const s of [-1, 1])
           neigeBalcons.push([fx - s * 0.6, y + 0.22, z, 1.1, 0.14, w * 0.95]);
           grilles.push([fx - s * 1.15, y + 0.75, z, w * 0.95, 1.25, 1, Math.PI / 2]);
         }
+      if (!rang) {
+        /* stores des cafés et des boutiques, une couleur par immeuble */
+        const teinte = COULEURS_STORES[(hasardVille() * 4) | 0];
+        if (hasardVille() < 0.75)
+          for (let c = 0; c < 6; c++) {
+            if (hasardVille() < 0.25) continue;
+            stores.push([
+              fx - s * 1.05,
+              5 + h * 0.112,
+              z + ((c + 0.5) / 6 - 0.5) * w,
+              2.1,
+              1.15,
+              4.1,
+              s > 0 ? Math.PI : 0,
+            ]);
+            teintesStores.push(teinte);
+          }
+        /* tourelle d'angle à coupole */
+        if (hasardVille() < 0.2) {
+          const zAngle = z + w / 2 - 1;
+          tourelles[k].push([fx + s * 0.8, 5 + (h + 2.5) / 2, zAngle, 3.9, h + 2.5, 3.9]);
+          teintesTourelles[k].push(teintesCorps[k][teintesCorps[k].length - 1]);
+          coupoles.push([fx + s * 0.8, 5 + h + 2.5, zAngle, 4.3, 7.5, 4.3]);
+          pointesCoupoles.push([fx + s * 0.8, 5 + h + 11.6, zAngle, 0.35, 4, 0.35]);
+        }
+      }
     }
 corps.forEach((l, i) => semis(boite, facades[i], l, teintesCorps[i]));
+{
+  const store = boite.clone(),
+    p = store.attributes.position;
+  /* le bord libre descend, comme une toile tendue */
+  for (let i = 0; i < p.count; i++)
+    if (p.getX(i) > 0) p.setY(i, p.getY(i) > 0 ? -0.2 : -0.5);
+    else p.setY(i, p.getY(i) > 0 ? 0.5 : 0.4);
+  store.computeVertexNormals();
+  const toile = textureDessinee(128, 32, (x) => {
+    x.fillStyle = '#fff';
+    x.fillRect(0, 0, 128, 32);
+    x.fillStyle = '#ddd2bd';
+    for (let i = 0; i < 128; i += 32) x.fillRect(i, 0, 5, 32);
+    patine(x, 128, 32, 0.2, 0.5);
+  });
+  semis(
+    store,
+    matiere({ map: toile, roughness: 0.85, emissive: rvb(0.03, 0.02, 0.012) }),
+    stores,
+    teintesStores,
+    420,
+    false,
+  );
+}
+{
+  const rond = new THREE.CylinderGeometry(1, 1, 1, 20, 1, true);
+  tourelles.forEach((l, i) => semis(rond, facades[i], l, teintesTourelles[i]));
+}
 const pierreUnie = matiere({ color: rvb(0.34, 0.29, 0.215), roughness: 0.88 });
 semis(boite, pierreUnie, corniches);
 semis(boite, pierreUnie, balcons, null, 420, false);
@@ -288,6 +352,25 @@ const zinc = texturesPhoto
       carrele(a, texturesPhoto.toit.d, 410, 2048, 512);
       carrele(n, texturesPhoto.toit.n, 205, 1024, 256);
       carrele(k, texturesPhoto.toit.r, 205, 1024, 256);
+      /* le zinc parisien : gris-bleu, en longues feuilles séparées par des joints debout */
+      a.fillStyle = 'rgba(112,130,146,.84)';
+      a.fillRect(0, 0, 2048, 512);
+      n.fillStyle = 'rgba(128,128,255,.85)';
+      n.fillRect(0, 0, 1024, 256);
+      k.fillStyle = 'rgba(150,150,150,.8)';
+      k.fillRect(0, 0, 1024, 256);
+      for (let i = 0; i < 2048; i += 64) {
+        a.fillStyle = `rgba(${hasardVille() < 0.5 ? '10,20,30' : '225,238,250'},${hasardVille() * 0.16})`;
+        a.fillRect(i, 0, 64, 512);
+        a.fillStyle = 'rgba(14,20,26,.6)';
+        a.fillRect(i + 5, 0, 5, 512);
+        a.fillStyle = 'rgba(225,238,248,.6)';
+        a.fillRect(i, 0, 5, 512);
+        n.fillStyle = 'rgb(60,128,215)';
+        n.fillRect(i / 2 - 2, 0, 3, 256);
+        n.fillStyle = 'rgb(196,128,215)';
+        n.fillRect(i / 2 + 2, 0, 3, 256);
+      }
       patine(a, 2048, 512, 0.12, 0.6);
       const m = creeToile(2048, 512);
       carrele(m, texturesPhoto.nei.d, 512, 2048, 512);
@@ -316,6 +399,7 @@ const zinc = texturesPhoto
         normalMap: textureDepuis(n, { lin: 1, ...o }),
         roughnessMap: textureDepuis(k, { lin: 1, ...o }),
         roughness: 0.9,
+        metalness: 0.25,
         envMapIntensity: 1.6,
       });
     })()
@@ -363,6 +447,21 @@ const zinc = texturesPhoto
 const formeMansarde = new THREE.CylinderGeometry(0.52, 0.7071, 1, 4, 1);
 formeMansarde.rotateY(Math.PI / 4);
 semis(formeMansarde, zinc, toits);
+{
+  const profil = [
+    [1.12, 0],
+    [1.12, 0.05],
+    [1, 0.08],
+    [0.98, 0.3],
+    [0.86, 0.58],
+    [0.62, 0.8],
+    [0.3, 0.93],
+    [0.26, 1],
+    [0, 1.02],
+  ].map((a) => new THREE.Vector2(...a));
+  semis(new THREE.LatheGeometry(profil, 20), zinc, coupoles);
+  semis(new THREE.ConeGeometry(1, 1, 6), zinc, pointesCoupoles, null, 420, false);
+}
 semis(boite, neige, neigeToits);
 semis(boite, neige, neigeLucarnes, null, 240, false);
 semis(

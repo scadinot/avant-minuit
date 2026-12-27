@@ -195,6 +195,7 @@ function trame(dureeBrute, muette) {
     eloignement = 120 + reste * 0.2,
     zTour = partie.issue === 'gagne' ? -LONGUEUR - 120 : -partie.d - eloignement;
   tour.position.z = zTour;
+  animeTourEiffel(dt, reste, partie.issue === 'gagne' ? partie.fin > 2.2 : partie.issue === 'tard');
   let heure = partie.mode === 'accueil' ? HEURE_DEPART : HEURE_DEPART + partie.t;
   if (partie.issue === 'gagne')
     heure = interpole(heure, 86400, adoucit(borne(partie.fin / 2.2, 0, 1)));

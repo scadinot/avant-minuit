@@ -2,6 +2,13 @@
 const FIN_VILLE = LONGUEUR + 640,
   hasardVille = generateur(2027),
   pose = new THREE.Object3D();
+/* trouées entre les immeubles, où se dressent les monuments : s = rive, d = distance, l = demi-longueur */
+const TROUEES = [
+    { s: -1, d: 600, l: 66 },
+    { s: 1, d: 1560, l: 84 },
+    { s: -1, d: 2520, l: 58 },
+  ],
+  dansTrouee = (s, z) => TROUEES.some((t) => t.s === s && Math.abs(-z - t.d) < t.l + 13);
 const troncons = [],
   LONGUEUR_TRONCON = 240;
 function semis(geo, mat, liste, teintes, portee = 9999, reflet = true) {
@@ -39,7 +46,7 @@ const afficheTroncons = (portee, reflet) => {
   for (const troncon of troncons)
     troncon.m.visible =
       troncon.a < zCamera + 15 &&
-      troncon.b > zCamera - (niveau ? Math.min(portee, troncon.p) : portee) &&
+      troncon.b > zCamera - (niveau ? Math.min(portee, troncon.p) : Math.min(portee, troncon.p * 2.2)) &&
       !(niveau && reflet && !troncon.r);
 };
 function fusionne(pieces) {

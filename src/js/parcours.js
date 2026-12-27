@@ -10,9 +10,8 @@
  * d = distance depuis le départ, r = rayon de collision, o = objet 3D.
  *
  * Clés de FORMES et MATIERES : ann = anneau, bal = ballon, nac = nacelle, lan = lanterne,
- * etin = étincelle, bou = bouchon, btl = bouteille, etq = étiquette, gou = goulot, orne = ornements du pont.
+ * etin = étincelle, bou = bouchon, btl = bouteille, etq = étiquette, gou = goulot.
  */
-const vecteur2 = (a) => new THREE.Vector2(...a);
 const FORMES = {
   ann: new THREE.TorusGeometry(6, 0.3, 18, 90),
   ann2: new THREE.TorusGeometry(5.68, 0.09, 8, 90),
@@ -78,67 +77,6 @@ const FORMES = {
     40,
   ),
 };
-{
-  const s = new THREE.Shape();
-  s.moveTo(-36, 0);
-  for (const [c, w] of [
-    [-22, 7],
-    [0, 11],
-    [22, 7],
-  ]) {
-    s.lineTo(c - w, 0);
-    s.lineTo(c - w, 10);
-    s.absellipse(c, 10, w, 6.5, Math.PI, 0, true);
-    s.lineTo(c + w, 0);
-  }
-  s.lineTo(36, 0);
-  s.lineTo(36, 21);
-  s.lineTo(-36, 21);
-  FORMES.pont = new THREE.ExtrudeGeometry(s, { depth: 8, bevelEnabled: false, curveSegments: 26 });
-  FORMES.pont.translate(0, 0, -4);
-  /* voussoirs, piles, corniche et balustrade */
-  const l = [];
-  for (const [c, w] of [
-    [-22, 7],
-    [0, 11],
-    [22, 7],
-  ]) {
-    const n = w > 8 ? 25 : 19;
-    for (let i = 0; i < n; i++) {
-      const a = (Math.PI * (i + 0.5)) / n,
-        m = new THREE.Matrix4()
-          .makeTranslation(c + Math.cos(a) * (w + 0.75), 10 + Math.sin(a) * 7.2, 0)
-          .multiply(
-            new THREE.Matrix4().makeRotationZ(Math.atan2(Math.sin(a) * w, Math.cos(a) * 6.5)),
-          )
-          .multiply(new THREE.Matrix4().makeScale(1.7, ((Math.PI * (w + 6.5)) / 2 / n) * 0.9, 8.5));
-      l.push([boite, m]);
-    }
-  }
-  for (const x of [-13, 13])
-    l.push(
-      [new THREE.CylinderGeometry(1.7, 1.9, 11, 14), matrice(x, 5.5, 4.2)],
-      [new THREE.CylinderGeometry(1.7, 1.9, 11, 14), matrice(x, 5.5, -4.2)],
-    );
-  l.push([boite, matrice(0, 21.1, 0, 72, 0.7, 9.4)]);
-  const ba = new THREE.LatheGeometry(
-    [
-      [0.16, 0],
-      [0.24, 0.35],
-      [0.12, 0.8],
-      [0.16, 1],
-    ].map(vecteur2),
-    6,
-  );
-  for (const z of [-4.2, 4.2]) {
-    l.push([boite, matrice(0, 22.75, z, 72, 0.28, 0.6)]);
-    for (let x = -35; x <= 35; x += 1) l.push([ba, matrice(x, 21.45, z, 1, 1.2, 1)]);
-  }
-  FORMES.orne = fusionne(l);
-}
-const pontCouleur = creeToile(1024, 1024),
-  pontRelief = creeToile(1024, 1024);
-pierre(pontCouleur, pontRelief, 1024, 1024, 64, 150, '#8d8168');
 const oeil = (w, h, f) => textureDessinee(w, h, f);
 const MATIERES = {
   ann: matiere({
@@ -150,15 +88,6 @@ const MATIERES = {
   }),
   pris: matiere({ color: rvb(0.2, 0.8, 0.7), emissive: rvb(0.2, 1.4, 1.1) }),
   neon: new THREE.MeshBasicMaterial({ color: rvb(4.2, 2.5, 1) }),
-  pont: texturesPhoto
-    ? matiere({ ...matierePhoto(texturesPhoto.quai, [1 / 8, 1 / 8]), color: rvb(0.72, 0.92, 1.25) })
-    : matiere({
-        map: textureDepuis(pontCouleur, { rep: [1 / 15, 1 / 15] }),
-        bumpMap: textureDepuis(pontRelief, { lin: 1, rep: [1 / 15, 1 / 15] }),
-        bumpScale: 0.35,
-        roughness: 0.88,
-      }),
-  orne: matiere({ color: rvb(0.33, 0.28, 0.21), roughness: 0.85 }),
   lan: new THREE.MeshBasicMaterial({
     side: THREE.DoubleSide,
     color: rvb(2.1, 1.5, 1.2),
@@ -395,12 +324,13 @@ function creeParcours(graine) {
       place(o, distance, routeX, routeY);
       circuit.ann.push({ d: distance, x: routeX, y: routeY, o, etat: 0 });
     } else if (i % 8 === 6 && i < 50) {
-      const o = place(new THREE.Mesh(FORMES.pont, MATIERES.pont), distance, 0, 0),
+      const pont = ponts[((i - 6) / 8) % ponts.length],
+        o = place(new THREE.Group(), distance, 0, 0),
         n = new THREE.Mesh(boite, neige);
+      for (const [geometrie, mat] of pont.parties) o.add(new THREE.Mesh(geometrie, mat));
       n.scale.set(72, 0.3, 7.8);
       n.position.y = 21.5;
       o.add(n);
-      o.add(new THREE.Mesh(FORMES.orne, MATIERES.orne));
       const q = [],
         c = [];
       for (let k = -34; k <= 34; k += 3.4) {
@@ -409,6 +339,13 @@ function creeParcours(graine) {
         c.push(t.r, t.g, t.b);
       }
       o.add(points(q, c, haloPont));
+      o.add(
+        points(
+          pont.lampes.flat(),
+          pont.lampes.flatMap(() => [1, 0.62, 0.28]),
+          haloLampesPont,
+        ),
+      );
       circuit.obs.push({ t: 'pont', d: distance, o });
     } else if (i > 2 && i % 2) {
       const sorte = tirage(),
@@ -530,6 +467,7 @@ function creeParcours(graine) {
   groupe.add(circuit.im, circuit.ih);
 }
 const haloPont = matiereHalo(1.7, 1, 2.2),
+  haloLampesPont = matiereHalo(5, 0.4),
   haloEtincelle = matiereHalo(4.6, 1, 1.5, etoile);
 MATIERES.feu = new THREE.SpriteMaterial({
   map: halo,
