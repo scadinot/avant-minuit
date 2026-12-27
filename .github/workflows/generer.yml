@@ -7,7 +7,6 @@ on:
 
 permissions:
   contents: write # enregistrer index.html
-  pages: write # mettre le site à jour
 
 concurrency:
   group: generer-index
@@ -26,7 +25,6 @@ jobs:
         run: node build.mjs
 
       - name: Enregistrer index.html s'il a changé
-        id: envoi
         run: |
           git add index.html
           if git diff --cached --quiet; then
@@ -37,11 +35,3 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git commit -m "Régénère index.html"
           git push origin HEAD:main
-          echo "change=oui" >> "$GITHUB_OUTPUT"
-
-      # Un envoi fait par ce workflow ne relance pas GitHub Pages : il faut le demander.
-      - name: Mettre le site à jour
-        if: steps.envoi.outputs.change == 'oui'
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: gh api --method POST "repos/$GITHUB_REPOSITORY/pages/builds"
