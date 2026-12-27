@@ -16,6 +16,32 @@ npx -y http-server . -p 8127
 
 Puis ouvrir http://localhost:8127. Une connexion Internet est nécessaire pour charger Three.js.
 
+## Modifier le jeu
+
+Le code source est dans `src/`. Le fichier `index.html` est **généré** : il ne faut pas le modifier à la main.
+
+```
+node build.mjs
+```
+
+Cette commande assemble les fichiers de `src/` en un seul `index.html`. Il faut Node 18 ou plus, sans rien d'autre à installer.
+
+| Fichier | Contenu |
+|---|---|
+| `src/page.html` | structure de la page et textes |
+| `src/styles.css` | styles |
+| `src/js/chargement.js` | moteur 3D et textures photo |
+| `src/js/reglages.js` | durée, vitesse, limites du parcours |
+| `src/js/rendu.js`, `textures.js` | scène, lumières, outils de dessin des matières |
+| `src/js/ciel.js`, `eau.js`, `ville.js`, `facades.js`, `quais.js`, `horloge.js` | décor |
+| `src/js/particules.js`, `fusee.js` | feux d'artifice, neige, fusée |
+| `src/js/parcours.js` | anneaux, étincelles et obstacles |
+| `src/js/son.js` | musique et bruitages |
+| `src/js/etat.js`, `commandes.js` | partie en cours, écrans, clavier, souris, tactile |
+| `src/js/simulation.js`, `boucle.js` | règles du jeu, animation, caméra |
+| `src/js/image-finale.js`, `affichage.js`, `qualite.js` | effets d'image, compteurs, adaptation à l'appareil |
+| `src/js/demarrage.js` | lancement |
+
 ## Commandes
 
 - Souris, doigt ou flèches (ZQSD) : diriger

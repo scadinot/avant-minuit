@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Avant minuit</title>
+<meta name="description" content="Pilote la dernière fusée du feu d’artifice et atteins la grande horloge avant les douze coups. Jeu 3D gratuit, dans le navigateur.">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="fr_FR">
+<meta property="og:site_name" content="Avant minuit">
+<meta property="og:title" content="Avant minuit, le jeu 3D de la nouvelle année">
+<meta property="og:description" content="Pilote la dernière fusée du feu d’artifice et atteins la grande horloge avant les douze coups. Jeu 3D gratuit, dans le navigateur.">
+<meta property="og:url" content="https://scadinot.github.io/avant-minuit/">
+<meta property="og:image" content="https://scadinot.github.io/avant-minuit/partage.jpg">
+<meta property="og:image:type" content="image/jpeg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Une fusée survole un fleuve enneigé, face à des montgolfières 2027 et à la grande horloge">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="claude:search" content="Jeu de course en 3D sur le thème du Nouvel An. On pilote une fusée de feu d'artifice au-dessus d'un fleuve, entre des immeubles haussmanniens enneigés, dans un rendu nocturne réaliste, pour atteindre la grande horloge avant minuit et déclencher le bouquet final 2027. Anneaux, étincelles, ponts, montgolfières et bouchons de champagne à esquiver. Clavier, souris ou tactile.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Josefin+Sans:wght@400;600;700&family=Limelight&display=swap">
+<style>
+/* STYLES */
+</style>
+</head>
+<body>
+<canvas id="c" aria-label="Vue 3D du jeu"></canvas>
+<div id="flash"></div>
+<div id="hud" hidden>
+  <div id="haut">
+    <div><div id="score">0</div><div id="mult">×1</div></div>
+    <div id="heure"></div>
+    <div id="droite"><div id="vies"><i></i><i></i><i></i><i></i></div>
+      <button class="rond" id="bson" aria-label="Couper ou remettre le son"><svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9z"/><path id="ondes" d="M17 8.5a5 5 0 0 1 0 7"/></svg></button>
+      <button class="rond" id="bpause" aria-label="Pause"><svg viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></svg></button>
+    </div>
+  </div>
+  <div id="piste"><u></u><b></b></div>
+  <div id="legende"><span id="avance"></span><span id="reste"></span></div>
+  <div id="msg" role="status"></div>
+  <div id="bas"><div id="jauge"><span>Turbo</span><div><i></i></div></div><button id="turbo" class="feu">Turbo</button></div>
+</div>
+
+<section class="ecran" id="accueil"><div>
+  <h1>Avant minuit</h1>
+  <p>Tu es la dernière fusée du feu d'artifice, et tu es en retard. Remonte le fleuve jusqu'à la grande horloge avant les douze coups.</p>
+  <p>Les anneaux accélèrent et font monter le multiplicateur. Les étincelles chargent le turbo et le bouquet final. Au quatrième choc, la mèche s'éteint.</p>
+  <button class="feu" id="jouer">Allumer la mèche</button>
+  <p class="touches" id="aide"></p>
+  <p class="touches" id="record" hidden></p>
+</div></section>
+
+<section class="ecran" id="pause" hidden><div>
+  <h2>Pause</h2>
+  <button class="feu" id="reprendre">Reprendre</button><button id="recommencer">Recommencer</button>
+</div></section>
+
+<section class="ecran" id="fin" hidden><div>
+  <h2 id="ftitre"></h2><p id="ftexte"></p>
+  <dl><div><dt>Score</dt><dd id="fscore"></dd></div><div><dt>Record</dt><dd id="frecord"></dd></div><div><dt>Étincelles</dt><dd id="fetin"></dd></div><div><dt>Anneaux</dt><dd id="fann"></dd></div></dl>
+  <button class="feu" id="rejouer">Rejouer</button>
+</div></section>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+/* SCRIPT */
+</script>
+</body>
+</html>
