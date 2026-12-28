@@ -55,7 +55,7 @@ function afficheAnnee() {
       largeur / 38,
       0.5,
     );
-  son.boum(60);
+  son.boum(60, 0, Z_TOUR);
 }
 
 function boucle(instant) {
@@ -78,7 +78,7 @@ function trame(dureeBrute, muette) {
   temps += dt;
   if (partie.mode === 'jeu') {
     simule(dt);
-    son.bat(partie.t / DUREE);
+    son.bat(partie.t / DUREE, partie.montee);
   } else if (partie.mode !== 'accueil') son.bat(0);
   const enJeu = partie.mode === 'jeu';
   if (partie.mode === 'accueil') {
@@ -103,17 +103,10 @@ function trame(dureeBrute, muette) {
         fusee.visible = false;
         gerbe(partie.x, partie.y, -partie.d, 95, 340, 'double', PALETTE[0], OR, 2.2);
         gerbe(partie.x, partie.y, -partie.d, 55, 160, 'anneau', CREME, OR, 1.8);
-        son.boum(90);
+        son.boum(90, 0, Z_TOUR);
         annonce('Minuit !', 1.8);
       }
       if (partie.fin > DUREE_FINAL) {
-        prochainCoup -= dt;
-        if (coups < 12 && prochainCoup <= 0) {
-          coups++;
-          prochainCoup = 0.42;
-          son.cloche(-5);
-          if (coups === 12) son.musique('auld');
-        }
         bouquet(dt);
         prochainJet -= dt;
         if (prochainJet <= 0) {
@@ -133,8 +126,9 @@ function trame(dureeBrute, muette) {
         prochainCoup -= dt;
         if (coups < 12 && prochainCoup <= 0) {
           coups++;
-          prochainCoup = 0.42;
-          son.cloche(-5);
+          prochainCoup = 1.05;
+          son.minuit();
+          if (coups === 12) son.musique('boite');
         }
         if (partie.fin > 0.8) bouquet(dt);
       }

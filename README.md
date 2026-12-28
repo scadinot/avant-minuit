@@ -41,7 +41,7 @@ Cette commande assemble les fichiers de `src/` en un seul `index.html`, pour ess
 | `src/js/ponts.js` | Pont Neuf, pont Alexandre III, pont des Arts |
 | `src/js/particules.js`, `fusee.js` | feux d'artifice, neige, fusée |
 | `src/js/parcours.js` | anneaux, étincelles et obstacles |
-| `src/js/son.js` | musique et bruitages |
+| `src/js/instruments.js`, `son.js` | orchestre synthétisé, musiques et bruitages |
 | `src/js/etat.js`, `commandes.js` | partie en cours, écrans, clavier, souris, tactile |
 | `src/js/montee.js` | montée pilotée de la tour Eiffel |
 | `src/js/simulation.js`, `boucle.js` | règles du jeu, animation, caméra |

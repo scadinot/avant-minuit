@@ -24,6 +24,7 @@ const JEU = [
   'ponts',
   'fusee',
   'parcours',
+  'instruments',
   'son',
   'etat',
   'commandes',

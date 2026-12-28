@@ -52,6 +52,7 @@ window.essai = {
   trame,
   etat: () => circuit,
   tour: () => ascension,
+  son,
 };
 if (window.claude?.hot?.ready) window.claude.hot.ready(demarre);
 else demarre(window.claude?.hot?.data ?? {});

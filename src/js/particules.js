@@ -173,7 +173,7 @@ function tireFeu(x, y, z, rayon, nombreEclats, taille) {
     teinte2,
     taille,
   );
-  son.boum(rayon);
+  son.boum(rayon, x, z);
 }
 
 /* neige */

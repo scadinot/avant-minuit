@@ -796,5 +796,5 @@ function feuxDeLaTour(richesse) {
       hasard(0, 0.25),
     );
   }
-  son.boum(34);
+  son.boum(34, 0, Z_TOUR);
 }

@@ -135,7 +135,7 @@ function pause(v) {
   } else if (!v && partie.mode === 'pause') {
     partie.mode = 'jeu';
     montreEcran('');
-    son.musique('valse');
+    son.musique('valse', true);
   }
 }
 function termine(issue) {
@@ -154,6 +154,7 @@ function termine(issue) {
   $('hud').hidden = issue === 'eteint';
   $('hud').classList.add('final');
   if (issue === 'gagne') {
+    son.finale();
     trajetFinal = cheminFinal(partie.x, partie.y, -partie.d);
     prochainJet = 0;
     partie.score += partie.reste * 100 + partie.vies * 300;
@@ -170,7 +171,7 @@ function termine(issue) {
       0.35,
     );
     fusee.visible = false;
-    issue === 'eteint' ? son.choc() : son.boum(40);
+    issue === 'eteint' ? son.eteint() : son.boum(40);
   }
 }
 function bilan() {
