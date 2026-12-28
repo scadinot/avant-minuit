@@ -3,7 +3,7 @@ let heureAffichee = '',
   scoreAffiche = -1;
 function afficheHud(heure) {
   const secondes = Math.floor(heure),
-    texte = [(secondes / 3600) | 0, ((secondes / 60) | 0) % 60, secondes % 60]
+    texte = [((secondes / 3600) | 0) % 24, ((secondes / 60) | 0) % 60, secondes % 60]
       .map((n) => String(n).padStart(2, '0'))
       .join(':');
   if (texte !== heureAffichee) {

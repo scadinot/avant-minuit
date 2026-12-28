@@ -58,7 +58,10 @@ let turboPointeur = false,
   prochainFeu = 0,
   prochaineAnnee = 0,
   coups = 0,
-  prochainCoup = 0;
+  prochainCoup = 0,
+  prochainJet = 0,
+  trajetMontee = null,
+  etagesPasses = 0;
 if (tactile) document.body.classList.add('tactile');
 $('aide').textContent = tactile
   ? 'Fais glisser ton doigt pour diriger la fusée, et maintiens Turbo pour accélérer.'
@@ -104,8 +107,10 @@ function depart(graine) {
   turboPointeur = turboBouton = false;
   for (const k in touches) delete touches[k];
   positionCamera.set(0, 19, 16);
+  $('hud').classList.remove('final');
+  matiereScintillement.uniforms.force.value = 0;
   montreEcran('');
-  annonce('File vers l’horloge');
+  annonce('File vers la tour Eiffel');
   son.musique('valse');
   document.activeElement?.blur?.();
 }
@@ -134,8 +139,14 @@ function termine(issue) {
   coups = 0;
   prochainCoup = 0;
   $('msg').style.opacity = 0;
-  $('hud').hidden = true;
+  /* l'heure reste à l'écran jusqu'à minuit */
+  $('hud').hidden = issue === 'eteint';
+  $('hud').classList.add('final');
   if (issue === 'gagne') {
+    trajetMontee = cheminMontee(partie.x, partie.y);
+    trajetMontee.getLength();
+    etagesPasses = 0;
+    prochainJet = 0;
     partie.score += partie.reste * 100 + partie.vies * 300;
   } else {
     gerbe(
@@ -171,7 +182,7 @@ function bilan() {
       ? `Arrivée avec ${partie.reste.toFixed(1).replace('.', ',')} s d'avance.${nouveauRecord ? ' Nouveau record !' : ''}`
       : partie.issue === 'tard'
         ? `Il restait ${nombre(metresRestants)} m. Prends plus d'anneaux et garde le turbo appuyé.`
-        : `Mèche éteinte à ${nombre(metresRestants)} m de l'horloge. Un choc coûte aussi le multiplicateur.`;
+        : `Mèche éteinte à ${nombre(metresRestants)} m de la tour Eiffel. Un choc coûte aussi le multiplicateur.`;
   $('fscore').textContent = nombre(partie.score);
   $('frecord').textContent = nombre(record);
   $('fetin').textContent = partie.etin + ' / ' + circuit.etin.length;

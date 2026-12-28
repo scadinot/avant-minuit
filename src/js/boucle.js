@@ -3,21 +3,23 @@ const positionCamera = new Vecteur3(0, 20, 20),
   regardCamera = new Vecteur3(0, 14, -40),
   pointVise = new Vecteur3();
 const demiLargeurVue = () => Math.tan((camera.fov * Math.PI) / 360) * camera.aspect;
-function bouquet(dt, z, echelle) {
-  // z : centre des feux
+/* feux autour de la tour, à l'échelle de la distance qui la sépare de la caméra */
+const distanceVue = () => positionCamera.z - tourEiffel.position.z;
+function bouquet(dt) {
   const richesse =
     partie.issue === 'gagne' ? 0.35 + (0.65 * partie.etin) / circuit.etin.length : 0.22;
   prochainFeu -= dt;
   if (prochainFeu <= 0) {
     prochainFeu = (hasard(0.18, 0.5) / richesse) * (calme ? 2 : 1);
-    const demiLargeur = Math.min(120, 190 * demiLargeurVue());
+    const k = borne(distanceVue() / 430, 0.5, 1.5),
+      demiLargeur = Math.min(260, 400 * demiLargeurVue()) * k;
     tireFeu(
       hasard(-demiLargeur, demiLargeur),
-      hasard(105, 195),
-      z + hasard(-60, 10),
-      hasard(24, 30 + 28 * richesse) * echelle,
+      hasard(190, 470) * k,
+      tourEiffel.position.z + hasard(-120, 20),
+      hasard(50, 66 + 60 * richesse) * k,
       (110 + 90 * richesse) | 0,
-      1.1,
+      2.2 * k,
     );
   }
 }
@@ -38,13 +40,13 @@ const pixelsAnnee = (() => {
       if (d[(j * 200 + i) * 4 + 3] > 128) o.push([(i - 100) / 200, (35 - j) / 200]);
   return o;
 })();
-function afficheAnnee(z) {
-  const largeur = Math.min(150, 310 * demiLargeurVue());
+function afficheAnnee() {
+  const largeur = Math.min(230, 690 * demiLargeurVue());
   for (const [px, py] of pixelsAnnee)
     particule(
       hasard(-1, 1),
-      186 + hasard(-1, 1),
-      z,
+      484 + hasard(-1, 1),
+      Z_TOUR + 20,
       px * largeur * 1.7,
       py * largeur * 1.7,
       hasard(-1, 1),
@@ -87,17 +89,44 @@ function trame(dureeBrute, muette) {
   if (partie.mode === 'final' || partie.mode === 'bilan') {
     partie.fin += dt;
     if (partie.issue === 'gagne') {
-      if (partie.fin < 1.6) {
-        partie.x *= 0.96;
-        partie.y += (20 + partie.fin * 70) * dt;
-        partie.d += 30 * dt;
-        coque.rotation.x = interpole(coque.rotation.x, 1.35, 0.08);
+      if (partie.fin < DUREE_MONTEE) {
+        /* la fusée accélère le long de la charpente et l'embrase à son passage */
+        const p = partie.fin / DUREE_MONTEE,
+          u = 0.38 * p + 0.62 * p * p,
+          point = trajetMontee.getPointAt(u),
+          axe = trajetMontee.getTangentAt(u);
+        partie.v = point.distanceTo(fusee.position) / dt;
+        partie.x = point.x;
+        partie.y = point.y;
+        partie.d = -point.z;
+        coque.rotation.set(Math.atan2(axe.y, -axe.z), 0, partie.fin * 5);
+        if (partie.y > [57, 115, 200, 276, 999][etagesPasses] * ECHELLE_TOUR) {
+          son.cloche(etagesPasses * 3);
+          etagesPasses++;
+          for (let i = 0; i < 90; i++) {
+            const a = (i / 90) * 6.283;
+            particule(
+              partie.x,
+              partie.y,
+              -partie.d,
+              Math.cos(a) * 75,
+              hasard(-6, 10),
+              Math.sin(a) * 75,
+              i % 3 ? OR : CREME,
+              1.1,
+              2.4,
+              8,
+            );
+          }
+        }
       } else if (fusee.visible) {
         fusee.visible = false;
-        gerbe(partie.x, partie.y, -partie.d, 46, 240, 'double', PALETTE[0], OR, 1.4);
-        son.boum(70);
+        gerbe(partie.x, partie.y, -partie.d, 95, 340, 'double', PALETTE[0], OR, 2.2);
+        gerbe(partie.x, partie.y, -partie.d, 55, 160, 'anneau', CREME, OR, 1.8);
+        son.boum(90);
+        annonce('Minuit !', 1.8);
       }
-      if (partie.fin > 2.2) {
+      if (partie.fin > DUREE_MONTEE) {
         prochainCoup -= dt;
         if (coups < 12 && prochainCoup <= 0) {
           coups++;
@@ -105,14 +134,20 @@ function trame(dureeBrute, muette) {
           son.cloche(-5);
           if (coups === 12) son.musique('auld');
         }
-        bouquet(dt, -LONGUEUR - 150, 1);
+        bouquet(dt);
+        prochainJet -= dt;
+        if (prochainJet <= 0) {
+          const richesse = partie.etin / circuit.etin.length;
+          prochainJet = (hasard(0.35, 0.8) / (0.4 + richesse)) * (calme ? 2 : 1);
+          feuxDeLaTour(richesse);
+        }
         prochaineAnnee -= dt;
         if (prochaineAnnee <= 0) {
           prochaineAnnee = 5.2;
-          afficheAnnee(-LONGUEUR - 95);
+          afficheAnnee();
         }
       }
-      if (partie.mode === 'final' && partie.fin > 8.5) bilan();
+      if (partie.mode === 'final' && partie.fin > DUREE_MONTEE + 6.5) bilan();
     } else {
       if (partie.issue === 'tard') {
         prochainCoup -= dt;
@@ -121,7 +156,7 @@ function trame(dureeBrute, muette) {
           prochainCoup = 0.42;
           son.cloche(-5);
         }
-        if (partie.fin > 0.8) bouquet(dt, tour.position.z - 20, 1);
+        if (partie.fin > 0.8) bouquet(dt);
       }
       if (partie.mode === 'final' && partie.fin > 3.2) bilan();
     }
@@ -155,7 +190,25 @@ function trame(dureeBrute, muette) {
   circuit.im.instanceMatrix.needsUpdate = true;
   fusee.position.set(partie.x, partie.y, -partie.d);
   coque.visible = !(partie.inv > 0 && Math.sin(temps * 32) > 0.2);
-  if (fusee.visible) {
+  if (fusee.visible && partie.mode === 'final') {
+    /* montée : la traînée retombe sous la fusée */
+    flamme.scale.setScalar(hasard(4, 6));
+    torche.intensity = 2;
+    const n = Math.round(420 * dt);
+    for (let i = 0; i < n; i++)
+      particule(
+        partie.x + hasard(-0.6, 0.6),
+        partie.y - Math.random() * partie.v * dt,
+        -partie.d + 1.5 + hasard(-0.6, 0.6),
+        hasard(-7, 7),
+        hasard(-40, -5),
+        hasard(-2, 9),
+        i % 3 ? OR : BRAISE,
+        hasard(0.7, 1.9),
+        hasard(0.8, 2.2),
+        9,
+      );
+  } else if (fusee.visible) {
     const f = partie.turbo ? 1.7 : 1;
     flamme.scale.setScalar(hasard(2.6, 3.5) * f);
     torche.intensity = hasard(1.1, 1.5) * f;
@@ -190,20 +243,23 @@ function trame(dureeBrute, muette) {
       );
     }
   }
-  /* tour : distance compressée pour rester visible dès le départ */
-  const reste = Math.max(0, LONGUEUR - partie.d),
-    eloignement = 120 + reste * 0.2,
-    zTour = partie.issue === 'gagne' ? -LONGUEUR - 120 : -partie.d - eloignement;
-  tour.position.z = zTour;
-  animeTourEiffel(dt, reste, partie.issue === 'gagne' ? partie.fin > 2.2 : partie.issue === 'tard');
+  const gagne = partie.issue === 'gagne',
+    minuit = partie.issue === 'tard' || (gagne && partie.fin >= DUREE_MONTEE);
+  animeTourEiffel(
+    dt,
+    Math.max(0, LONGUEUR - partie.d),
+    gagne || minuit,
+    minuit ? 400 : gagne ? partie.y / ECHELLE_TOUR : -100,
+  );
   let heure = partie.mode === 'accueil' ? HEURE_DEPART : HEURE_DEPART + partie.t;
-  if (partie.issue === 'gagne')
-    heure = interpole(heure, 86400, adoucit(borne(partie.fin / 2.2, 0, 1)));
-  if (partie.issue === 'tard') heure = 86400;
+  if (gagne) heure = interpole(heure, 86400, borne(partie.fin / DUREE_MONTEE, 0, 1));
+  if (minuit) heure = 86400;
   aiguilleSecondes.rotation.z = (-(Math.floor(heure) % 60) / 60) * 6.2832;
   aiguilleMinutes.rotation.z = (-(heure % 3600) / 3600) * 6.2832;
   aiguilleHeures.rotation.z = (-(heure % 43200) / 43200) * 6.2832;
-  lueur.material.opacity = 0.32 + 0.06 * Math.sin(temps * 2);
+  lueur.material.opacity =
+    (0.32 + 0.06 * Math.sin(temps * 2)) *
+    borne(1.2 - (camera.position.z - tour.position.z) / scene.fog.far, 0, 1);
   /* caméra */
   secousse = Math.max(0, secousse - dt * 2.4);
   const k = 1 - Math.exp(-6 * dt);
@@ -222,11 +278,22 @@ function trame(dureeBrute, muette) {
     regardCamera.z = pointVise.z;
     if (!calme) fov += (partie.v - VITESSE_BASE) * 0.32;
   } else {
-    const q = 1 - Math.exp(-1.6 * dt),
-      g = partie.issue === 'gagne';
-    pointVise.set(0, g ? 30 : Math.max(26, partie.y), g ? -LONGUEUR + 95 : -partie.d + 14);
+    /* la caméra suit la montée, puis recule pour montrer toute la tour */
+    const suit = gagne && !calme && partie.fin < DUREE_MONTEE * 0.8,
+      q = 1 - Math.exp((suit ? -5 : gagne ? -2.4 : -1.6) * dt);
+    if (suit) pointVise.set(14, Math.max(8, partie.y - 26), -partie.d + 50);
+    else pointVise.set(0, gagne ? 40 : Math.max(26, partie.y), gagne ? Z_TOUR + 430 : -partie.d + 14);
     positionCamera.lerp(pointVise, q);
-    pointVise.set(0, g || partie.issue === 'tard' ? 92 : 40, zTour);
+    if (suit) pointVise.set(partie.x * 0.6, partie.y + 12, -partie.d - 6);
+    else {
+      const distance = distanceVue(),
+        sommet = Math.atan((412 - positionCamera.y) / distance);
+      pointVise.set(
+        0,
+        positionCamera.y + distance * Math.tan(Math.max(0.1, sommet - 0.3)),
+        tourEiffel.position.z,
+      );
+    }
     regardCamera.lerp(pointVise, q);
   }
   camera.position.copy(positionCamera);
@@ -272,9 +339,10 @@ function trame(dureeBrute, muette) {
   if (!muette) envoieParticules();
   flash = Math.max(0, flash - dt * 2);
   $('flash').style.opacity = flash * 0.7;
+  if (dureeMessage > 0 && (dureeMessage -= dt) <= 0) $('msg').style.opacity = 0;
+  if (partie.mode === 'final') afficheHud(heure);
   if (enJeu) {
     son.vent(partie.v, partie.turbo);
-    if (dureeMessage > 0 && (dureeMessage -= dt) <= 0) $('msg').style.opacity = 0;
     if (!niveau || ++tourHud % 3 === 0) afficheHud(heure);
   }
   if (!muette) rendImage();

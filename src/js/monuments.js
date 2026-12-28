@@ -185,7 +185,7 @@ prisme.computeBoundingBox();
 }
 const colonne = new THREE.CylinderGeometry(0.85, 1, 1, 10);
 
-const monuments = [];
+const monuments = [tour];
 /* un monument est un groupe posé sur le quai, dans une trouée entre les immeubles */
 function poseMonument({ s, d }, recul, parties) {
   const groupe = new THREE.Group();
@@ -515,9 +515,11 @@ const chevalAile = (() => {
   );
 }
 
-/* Tour Eiffel : toujours visible, comme l'horloge (sa distance est compressée dans boucle.js) */
-const tourEiffel = new THREE.Group();
-tourEiffel.scale.setScalar(1.25);
+/* Tour Eiffel : le but du jeu. Elle enjambe la Seine, juste après la ligne d'arrivée */
+const tourEiffel = new THREE.Group(),
+  ECHELLE_TOUR = 1.25,
+  Z_TOUR = -LONGUEUR - DISTANCE_TOUR;
+tourEiffel.scale.setScalar(ECHELLE_TOUR);
 scene.add(tourEiffel);
 const DEMI_LARGEURS = [
   [0, 62.5],
@@ -538,6 +540,8 @@ const demiLargeurEiffel = (y) => {
   return 5;
 };
 const ampoules = [];
+/* hauteur jusqu'où la tour s'est embrasée, dans son repère */
+const embrasement = { value: -100 };
 {
   const l = [],
     lueurs = [];
@@ -561,6 +565,16 @@ const ampoules = [];
         poutre(bas2, haut, e * 0.55),
         poutre(haut, haut2, e * 0.6),
       );
+      /* croisillons plus fins, visibles de près */
+      const sur = (u, v) =>
+        bas.map((b, k) => interpole(interpole(b, bas2[k], u), interpole(haut[k], haut2[k], u), v));
+      for (const u of [0, 0.5])
+        for (const v of [0, 0.5])
+          l.push(
+            poutre(sur(u, v), sur(u + 0.5, v + 0.5), e * 0.2),
+            poutre(sur(u + 0.5, v), sur(u, v + 0.5), e * 0.2),
+          );
+      l.push(poutre(sur(0, 0.5), sur(1, 0.5), e * 0.3), poutre(sur(0.5, 0), sur(0.5, 1), e * 0.3));
       ampoules.push(...haut, ...bas.map((v, k) => (v + haut2[k]) / 2));
     });
   };
@@ -573,11 +587,11 @@ const ampoules = [];
             r = interpole(12.5, 5.2, y / 115);
           return [a * (w - r), c * (w - r), r];
         };
-        treillis(ETAGES[i - 1], carre(ETAGES[i - 1]), ETAGES[i], carre(ETAGES[i]), 2.3);
+        treillis(ETAGES[i - 1], carre(ETAGES[i - 1]), ETAGES[i], carre(ETAGES[i]), 1.9);
       }
   for (let y = 115, pas = 15; y < 276; pas *= 0.94) {
     const y1 = Math.min(276, y + pas);
-    treillis(y, [0, 0, demiLargeurEiffel(y)], y1, [0, 0, demiLargeurEiffel(y1)], 2);
+    treillis(y, [0, 0, demiLargeurEiffel(y)], y1, [0, 0, demiLargeurEiffel(y1)], 1.7);
     y = y1;
   }
   for (const [y, w, h] of [
@@ -602,19 +616,50 @@ const ampoules = [];
       ]);
   const charpente = fusionne(l),
     positions = charpente.attributes.position,
+    normales = charpente.attributes.normal,
     couleurs = [];
   for (let i = 0; i < positions.count; i++) {
     const y = positions.getY(i),
-      k = 0.62 + 0.5 * Math.exp(-((y % 58) / 26)) + (y > 270 ? 0.5 : 0);
-    couleurs.push(k, k * 0.56, k * 0.17);
+      ny = normales.getY(i),
+      face = ny < -0.8 ? 0.45 : ny > 0.8 ? 0.3 : 0.6 + 0.5 * Math.abs(normales.getZ(i)),
+      k = (0.62 + 0.5 * Math.exp(-((y % 58) / 26)) + (y > 270 ? 0.5 : 0)) * face;
+    couleurs.push(k, k * 0.5, k * 0.14);
   }
   charpente.setAttribute('color', new THREE.Float32BufferAttribute(couleurs, 3));
-  tourEiffel.add(
-    new THREE.Mesh(
-      charpente,
-      new THREE.MeshBasicMaterial({ vertexColors: true, fog: false, color: rvb(1.05, 1, 0.95) }),
-    ),
-  );
+  const matiereCharpente = new THREE.MeshBasicMaterial({
+    vertexColors: true,
+    fog: false,
+    color: rvb(1.05, 1, 0.95),
+  });
+  matiereCharpente.onBeforeCompile = (programme) => {
+    programme.uniforms.embrasement = embrasement;
+    programme.vertexShader = programme.vertexShader
+      .replace('void main() {', 'varying vec3 pTour;\nvoid main() {')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\npTour=position;');
+    programme.fragmentShader = programme.fragmentShader
+      .replace('void main() {', 'uniform float embrasement;\nvarying vec3 pTour;\nvoid main() {')
+      .replace(
+        '#include <color_fragment>',
+        `#include <color_fragment>
+/* de près, la lumière baisse pour laisser voir la charpente */
+diffuseColor.rgb*=mix(.3,1.15,smoothstep(120.,900.,1./gl_FragCoord.w));
+/* arcades des deux premiers étages */
+float etage=max(step(58.,pTour.y)*step(pTour.y,61.),step(115.8,pTour.y)*step(pTour.y,118.2));
+diffuseColor.rgb*=1.-.75*etage*step(.3,fract((pTour.x+pTour.z)/2.4));
+float ecart=embrasement-pTour.y;
+diffuseColor.rgb*=1.+smoothstep(-8.,4.,ecart)*(.35+2.*exp(-max(ecart,0.)/14.));`,
+      );
+  };
+  tourEiffel.add(new THREE.Mesh(charpente, matiereCharpente));
+  /* massifs de pierre sous les quatre pieds */
+  const socles = [];
+  for (const a of [-1, 1])
+    for (const c of [-1, 1])
+      socles.push(
+        [boite, matrice(a * 50, 5, c * 50, 29, 5, 29), 1, 0.7],
+        [boite, matrice(a * 50, 8, c * 50, 30.5, 1, 30.5), 1, 1],
+      );
+  tourEiffel.add(new THREE.Mesh(assemble(socles), pierreMonument));
   /* lueur intérieure : la tour reste pleine et lisible de loin */
   for (let i = 5; i < DEMI_LARGEURS.length; i++) {
     const [y0, r0] = DEMI_LARGEURS[i - 1],
@@ -653,7 +698,7 @@ tourEiffel.add(phare);
   cone.setAttribute('color', new THREE.Float32BufferAttribute(couleurs, 3));
   cone.translate(0, LONG / 2, 0);
   const matierePhare = new THREE.MeshBasicMaterial({
-    color: rvb(0.11, 0.12, 0.135),
+    color: rvb(0.065, 0.072, 0.082),
     vertexColors: true,
     blending: THREE.AdditiveBlending,
     transparent: true,
@@ -674,19 +719,20 @@ const matiereScintillement = new THREE.ShaderMaterial({
     h: matiereParticules.uniforms.h,
     force: { value: 0 },
     rythme: { value: calme ? 1.2 : 9 },
+    embrasement,
   },
   transparent: true,
   depthWrite: false,
   blending: THREE.AdditiveBlending,
   vertexShader: `
-uniform float t,h,force,rythme;
+uniform float t,h,force,rythme,embrasement;
 varying float k;
 void main(){
   float n=fract(sin(dot(position,vec3(12.9898,78.233,37.719)))*43758.5453);
-  k=force*pow(.5+.5*sin(t*rythme*(.7+n*.6)+n*44.),10.);
+  k=force*step(position.y,embrasement)*pow(.5+.5*sin(t*rythme*(.7+n*.6)+n*44.),10.);
   vec4 m=modelViewMatrix*vec4(position,1.);
   gl_Position=projectionMatrix*m;
-  gl_PointSize=clamp(9.*h/max(-m.z,1.),2.,40.);
+  gl_PointSize=clamp(11.*h/max(-m.z,1.),2.,26.);
 }
 `,
   fragmentShader: `
@@ -707,11 +753,52 @@ const scintillement = (() => {
   tourEiffel.add(m);
   return m;
 })();
-function animeTourEiffel(dt, reste, minuit) {
-  /* plus près de l'axe au départ, pour que les toits n'en cachent que le pied */
-  tourEiffel.position.set(165 - reste * 0.014, 0, -LONGUEUR + reste - 500 - reste * 0.15);
+/* de loin, la distance est compressée pour que la tour se voie dès le départ ; près du but, elle devient réelle */
+const distanceCompressee = (reste) => 0.12 * reste + 0.88 * 350 * (1 - Math.exp(-reste / 350));
+function animeTourEiffel(dt, reste, scintille, hauteur) {
+  tourEiffel.position.set(0, 0, Z_TOUR + reste - distanceCompressee(reste));
+  embrasement.value = hauteur;
   if (!calme) phare.rotation.y = temps * 0.35;
   const force = matiereScintillement.uniforms.force;
-  force.value = interpole(force.value, minuit ? 1 : 0, 1 - Math.exp(-2.5 * dt));
+  force.value = interpole(force.value, scintille ? 1 : 0, 1 - Math.exp(-2.5 * dt));
   scintillement.visible = force.value > 0.01;
+}
+/* chemin de la fusée après la ligne : elle quitte l'eau, longe la charpente et éclate au-dessus de la flèche */
+const cheminMontee = (x, y) =>
+  new THREE.CatmullRomCurve3(
+    [
+      [x, y, -LONGUEUR],
+      [x * 0.5, y + 14, -LONGUEUR - 55],
+      [0, 98, Z_TOUR + 62],
+      [0, 160, Z_TOUR + 40],
+      [0, 250, Z_TOUR + 26],
+      [0, 345, Z_TOUR + 21],
+      [0, 428, Z_TOUR],
+    ].map((p) => new Vecteur3(...p)),
+  );
+/* feux tirés depuis les étages, vers l'extérieur */
+function feuxDeLaTour(richesse) {
+  const etage = [57, 115, 170, 225, 276][(Math.random() * 5) | 0],
+    demi = demiLargeurEiffel(etage) * ECHELLE_TOUR,
+    teinte = PALETTE[(Math.random() * 6) | 0],
+    jets = Math.round((MOBILE ? 60 : 110) * (0.4 + richesse));
+  for (let i = 0; i < jets; i++) {
+    const c = i % 2 ? 1 : -1,
+      angle = hasard(-0.25, 0.75),
+      vitesse = hasard(70, 170);
+    particule(
+      c * demi,
+      etage * ECHELLE_TOUR,
+      tourEiffel.position.z + hasard(-demi, demi),
+      c * Math.cos(angle) * vitesse,
+      Math.sin(angle) * vitesse,
+      hasard(-20, 30),
+      i % 5 ? teinte : OR,
+      hasard(1.4, 2.6),
+      hasard(3, 6),
+      16,
+      hasard(0, 0.25),
+    );
+  }
+  son.boum(34);
 }

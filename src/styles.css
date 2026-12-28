@@ -348,3 +348,17 @@ dl div {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
+/* après l'arrivée, seules l'heure et l'annonce restent affichées */
+#hud.final > :not(#haut):not(#msg) {
+  display: none;
+}
+#hud.final #haut > :not(#heure) {
+  visibility: hidden;
+}
+#hud.final #heure.vite {
+  color: inherit;
+}
+#hud.final #msg {
+  top: auto;
+  bottom: 9%;
+}

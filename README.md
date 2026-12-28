@@ -1,10 +1,10 @@
 # Avant minuit
 
-Jeu 3D de la nouvelle année : tu es la dernière fusée du feu d'artifice et tu dois remonter la Seine, dans un Paris enneigé, jusqu'à la grande horloge avant minuit.
+Jeu 3D de la nouvelle année : tu es la dernière fusée du feu d'artifice et tu dois filer sur la Seine, dans un Paris enneigé, jusqu'à la tour Eiffel avant minuit. Si tu arrives à temps, la fusée grimpe le long de la tour et éclate à son sommet.
 
 **[Jouer en ligne](https://scadinot.github.io/avant-minuit/)**
 
-[![La fusée survole la Seine le long de Notre-Dame, face à la tour Eiffel illuminée et à la grande horloge](capture.jpg)](https://scadinot.github.io/avant-minuit/)
+[![La fusée survole la Seine, droit vers la tour Eiffel illuminée](capture.jpg)](https://scadinot.github.io/avant-minuit/)
 
 ## Lancer le jeu en local
 

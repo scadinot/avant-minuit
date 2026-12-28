@@ -1,5 +1,7 @@
-/* ---------- Horloge ---------- */
+/* ---------- Horloge : sur le quai, à mi-parcours ---------- */
 const tour = new THREE.Group();
+tour.position.set(-DEMI_FLEUVE - 45, 4.8, -TROUEES[3].d);
+tour.rotation.y = 0.28;
 scene.add(tour);
 function murTour(w, h, des, k) {
   const a = creeToile(w, h),
@@ -30,7 +32,6 @@ function murTour(w, h, des, k) {
     emissiveMap: textureDepuis(e),
     emissive: rvb(k, k, k),
     roughness: 0.9,
-    fog: false,
   });
 }
 /* baie en plein cintre */
@@ -93,16 +94,13 @@ const murFut = murTour(512, 1024, baies(2, 4, 512, 1024, 96, 176), 1.15),
   murBaies = murTour(512, 256, baies(3, 1, 512, 256, 84, 176), 1.2),
   pierreLisse = murTour(256, 64, () => {}, 0.95);
 const neigeTour = neige.clone();
-neigeTour.fog = false;
 const zincTour = zinc.clone();
-zincTour.fog = false;
 zincTour.emissive = rvb(0.035, 0.05, 0.06);
 const orTour = matiere({
   color: rvb(1, 0.62, 0.2),
   metalness: 1,
   roughness: 0.28,
   emissive: rvb(0.35, 0.18, 0.04),
-  fog: false,
 });
 const bloc = (m, w, h, d, x, y, z) => {
   const b = new THREE.Mesh(boite, m);
@@ -167,7 +165,7 @@ bloc(neigeTour, 44, 0.5, 44, 0, 110.7, 0);
 }
 /* dôme à quatre pans bombés */
 {
-  const lumiereOeil = new THREE.MeshBasicMaterial({ color: rvb(1.8, 1.05, 0.45), fog: false });
+  const lumiereOeil = new THREE.MeshBasicMaterial({ color: rvb(1.8, 1.05, 0.45) });
   const dome = new THREE.LatheGeometry(
     [
       [26.5, 0],
@@ -208,7 +206,7 @@ bloc(neigeTour, 44, 0.5, 44, 0, 110.7, 0);
 bloc(pierreLisse, 13, 1.4, 13, 0, 139.2, 0);
 pieceTour(
   new THREE.CylinderGeometry(3.6, 3.6, 9, 12),
-  new THREE.MeshBasicMaterial({ color: rvb(3, 1.7, 0.7), fog: false }),
+  new THREE.MeshBasicMaterial({ color: rvb(3, 1.7, 0.7) }),
   0,
   144.4,
   0,
@@ -230,7 +228,6 @@ pieceTour(new THREE.SphereGeometry(1.2, 14, 10), orTour, 0, 157, 0);
 const cadran = new THREE.Mesh(
   new THREE.CircleGeometry(16.4, 72),
   new THREE.MeshBasicMaterial({
-    fog: false,
     color: rvb(1.25, 1.18, 1.05),
     map: textureDessinee(1024, 1024, (x) => {
       const g = x.createRadialGradient(512, 512, 60, 512, 512, 512);
@@ -291,7 +288,7 @@ tour.add(cadran);
   tour.add(o);
   const m = new THREE.Mesh(
     new THREE.CircleGeometry(1.1, 24),
-    new THREE.MeshBasicMaterial({ color: rvb(0.02, 0.015, 0.01), fog: false }),
+    new THREE.MeshBasicMaterial({ color: rvb(0.02, 0.015, 0.01) }),
   );
   m.position.set(0, 88, 20.6);
   tour.add(m);
@@ -305,7 +302,7 @@ const aiguille = (w, h, c, z) => {
   s.lineTo(-w * 0.6, h * 0.62);
   const m = new THREE.Mesh(
     new THREE.ShapeGeometry(s),
-    new THREE.MeshBasicMaterial({ color: c, fog: false }),
+    new THREE.MeshBasicMaterial({ color: c }),
   );
   m.position.set(0, 88, z);
   tour.add(m);

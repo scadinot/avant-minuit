@@ -7,6 +7,9 @@ const TROUEES = [
     { s: -1, d: 600, l: 66 },
     { s: 1, d: 1560, l: 84 },
     { s: -1, d: 2520, l: 58 },
+    { s: -1, d: 1560, l: 32 },
+    { s: -1, d: LONGUEUR + DISTANCE_TOUR, l: 92 },
+    { s: 1, d: LONGUEUR + DISTANCE_TOUR, l: 92 },
   ],
   dansTrouee = (s, z) => TROUEES.some((t) => t.s === s && Math.abs(-z - t.d) < t.l + 13);
 const troncons = [],
