@@ -1,6 +1,6 @@
 # Avant minuit
 
-Jeu 3D de la nouvelle année : tu es la dernière fusée du feu d'artifice et tu dois filer sur la Seine, dans un Paris enneigé, jusqu'à la tour Eiffel avant minuit. Si tu arrives à temps, la fusée grimpe le long de la tour et éclate à son sommet.
+Jeu 3D de la nouvelle année : tu es la dernière fusée du feu d'artifice et tu dois filer sur la Seine, dans un Paris enneigé, jusqu'à la tour Eiffel avant minuit. Si tu arrives à temps, tu grimpes le long de la tour, d'anneau en anneau, et la fusée éclate à son sommet.
 
 **[Jouer en ligne](https://scadinot.github.io/avant-minuit/)**
 
@@ -43,6 +43,7 @@ Cette commande assemble les fichiers de `src/` en un seul `index.html`, pour ess
 | `src/js/parcours.js` | anneaux, étincelles et obstacles |
 | `src/js/son.js` | musique et bruitages |
 | `src/js/etat.js`, `commandes.js` | partie en cours, écrans, clavier, souris, tactile |
+| `src/js/montee.js` | montée pilotée de la tour Eiffel |
 | `src/js/simulation.js`, `boucle.js` | règles du jeu, animation, caméra |
 | `src/js/image-finale.js`, `affichage.js`, `qualite.js` | effets d'image, compteurs, adaptation à l'appareil |
 | `src/js/demarrage.js` | lancement |

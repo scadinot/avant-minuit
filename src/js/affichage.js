@@ -21,6 +21,15 @@ function afficheHud(heure) {
   [...$('vies').children].forEach((v, i) => (v.className = i < partie.vies ? '' : 'x'));
   $('jauge').querySelector('i').style.transform = `scaleX(${partie.jauge / 100})`;
   const reperes = $('piste').children;
+  if (partie.montee) {
+    /* la vraie tour mesure 330 m */
+    const fait = borne(partie.y / Y_SOMMET, 0, 1);
+    reperes[1].style.left = fait * 100 + '%';
+    $('avance').textContent = 'Vers le sommet';
+    $('avance').style.color = '';
+    $('reste').textContent = nombre(330 * (1 - fait)) + ' m';
+    return;
+  }
   reperes[1].style.left = borne((partie.d / LONGUEUR) * 100, 0, 100) + '%';
   reperes[0].style.left = borne((partie.t / DUREE) * 100, 0, 100) + '%';
   const ecart = (partie.d / LONGUEUR) * DUREE - partie.t;

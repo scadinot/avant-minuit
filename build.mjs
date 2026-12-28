@@ -27,6 +27,7 @@ const JEU = [
   'son',
   'etat',
   'commandes',
+  'montee',
   'simulation',
   'boucle',
   'image-finale',

@@ -348,6 +348,10 @@ dl div {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
+/* dans la tour, le retard sur minuit ne compte plus */
+#hud.montee #piste u {
+  display: none;
+}
 /* après l'arrivée, seules l'heure et l'annonce restent affichées */
 #hud.final > :not(#haut):not(#msg) {
   display: none;

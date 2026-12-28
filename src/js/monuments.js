@@ -763,16 +763,12 @@ function animeTourEiffel(dt, reste, scintille, hauteur) {
   force.value = interpole(force.value, scintille ? 1 : 0, 1 - Math.exp(-2.5 * dt));
   scintillement.visible = force.value > 0.01;
 }
-/* chemin de la fusée après la ligne : elle quitte l'eau, longe la charpente et éclate au-dessus de la flèche */
-const cheminMontee = (x, y) =>
+/* derniers mètres : la fusée rejoint l'axe et éclate au-dessus de la flèche */
+const cheminFinal = (x, y, z) =>
   new THREE.CatmullRomCurve3(
     [
-      [x, y, -LONGUEUR],
-      [x * 0.5, y + 14, -LONGUEUR - 55],
-      [0, 98, Z_TOUR + 62],
-      [0, 160, Z_TOUR + 40],
-      [0, 250, Z_TOUR + 26],
-      [0, 345, Z_TOUR + 21],
+      [x, y, z],
+      [x * 0.45, interpole(y, 428, 0.5), interpole(z, Z_TOUR, 0.35)],
       [0, 428, Z_TOUR],
     ].map((p) => new Vecteur3(...p)),
   );

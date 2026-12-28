@@ -11,6 +11,8 @@
  *   mult      multiplicateur de score
  *   etin, ann nombre d'étincelles et d'anneaux ramassés
  *   fin       temps écoulé depuis la fin de la partie
+ *   montee    vrai pendant la montée de la tour, envol : son début, de 0 à 1
+ *   annTour   anneaux franchis dans la tour, reste : secondes d'avance à la ligne
  *   issue     'gagne', 'tard' (minuit dépassé) ou 'eteint' (plus de vies)
  */
 const partie = {
@@ -35,6 +37,11 @@ const partie = {
   fin: 0,
   issue: '',
   turbo: false,
+  montee: false,
+  envol: 0,
+  departY: 0,
+  annTour: 0,
+  reste: 0,
 };
 let record = 0,
   muet = false;
@@ -60,7 +67,7 @@ let turboPointeur = false,
   coups = 0,
   prochainCoup = 0,
   prochainJet = 0,
-  trajetMontee = null,
+  trajetFinal = null,
   etagesPasses = 0;
 if (tactile) document.body.classList.add('tactile');
 $('aide').textContent = tactile
@@ -101,13 +108,18 @@ function depart(graine) {
     fin: 0,
     issue: '',
     turbo: false,
+    montee: false,
+    envol: 0,
+    annTour: 0,
+    reste: 0,
   });
   creeParcours(partie.graine);
+  creeAscension(partie.graine);
   fusee.visible = true;
   turboPointeur = turboBouton = false;
   for (const k in touches) delete touches[k];
   positionCamera.set(0, 19, 16);
-  $('hud').classList.remove('final');
+  $('hud').classList.remove('final', 'montee');
   matiereScintillement.uniforms.force.value = 0;
   montreEcran('');
   annonce('File vers la tour Eiffel');
@@ -130,7 +142,6 @@ function termine(issue) {
   partie.mode = 'final';
   partie.issue = issue;
   partie.fin = 0;
-  partie.reste = Math.max(0, DUREE - partie.t);
   partie.turbo = false;
   son.vent(0);
   son.musique(null);
@@ -143,9 +154,7 @@ function termine(issue) {
   $('hud').hidden = issue === 'eteint';
   $('hud').classList.add('final');
   if (issue === 'gagne') {
-    trajetMontee = cheminMontee(partie.x, partie.y);
-    trajetMontee.getLength();
-    etagesPasses = 0;
+    trajetFinal = cheminFinal(partie.x, partie.y, -partie.d);
     prochainJet = 0;
     partie.score += partie.reste * 100 + partie.vies * 300;
   } else {
@@ -179,7 +188,7 @@ function bilan() {
   $('ftitre').textContent = titres[partie.issue];
   $('ftexte').textContent =
     partie.issue === 'gagne'
-      ? `Arrivée avec ${partie.reste.toFixed(1).replace('.', ',')} s d'avance.${nouveauRecord ? ' Nouveau record !' : ''}`
+      ? `Arrivée avec ${partie.reste.toFixed(1).replace('.', ',')} s d'avance, ${partie.annTour} anneau${partie.annTour > 1 ? 'x' : ''} sur ${NB_ANNEAUX_TOUR} dans la tour.${nouveauRecord ? ' Nouveau record !' : ''}`
       : partie.issue === 'tard'
         ? `Il restait ${nombre(metresRestants)} m. Prends plus d'anneaux et garde le turbo appuyé.`
         : `Mèche éteinte à ${nombre(metresRestants)} m de la tour Eiffel. Un choc coûte aussi le multiplicateur.`;

@@ -1,5 +1,6 @@
 /* ---------- Simulation ---------- */
 function simule(dt) {
+  if (partie.montee) return simuleMontee(dt);
   let axeX = 0,
     axeY = 0;
   for (const touche in touches)
@@ -124,6 +125,6 @@ function simule(dt) {
     }
   }
   if (partie.mode !== 'jeu') return;
-  if (partie.d >= LONGUEUR) termine('gagne');
+  if (partie.d >= LONGUEUR) commenceMontee();
   else if (partie.t >= DUREE) termine('tard');
 }

@@ -17,6 +17,10 @@ function demarre(memoire) {
     memoire.ann.forEach((e, i) => {
       circuit.ann[i].etat = e;
     });
+    if (partie.montee) {
+      ascension.g.visible = true;
+      $('hud').classList.add('montee');
+    }
     afficheHud(HEURE_DEPART + partie.t);
     pause(true);
   } else creeParcours(partie.graine);
@@ -47,6 +51,7 @@ window.essai = {
   route,
   trame,
   etat: () => circuit,
+  tour: () => ascension,
 };
 if (window.claude?.hot?.ready) window.claude.hot.ready(demarre);
 else demarre(window.claude?.hot?.data ?? {});
