@@ -91,8 +91,14 @@ $('reprendre').onclick = () => {
 $('bpause').onclick = () => pause(true);
 $('bson').onclick = basculeSon;
 document.addEventListener('visibilitychange', () => {
-  if (document.hidden) pause(true);
+  if (document.hidden) {
+    pause(true);
+    son.endort();
+  } else son.reveille();
 });
+/* les téléphones n'autorisent parfois la reprise du son que pendant un toucher */
+for (const n of ['touchend', 'pointerup', 'click', 'keydown'])
+  addEventListener(n, () => document.hidden || son.reveille(), true);
 addEventListener('blur', () => {
   for (const k in touches) delete touches[k];
   turboPointeur = false;

@@ -19,7 +19,7 @@ const VALSE = [
   ['C7', [[67, 1], [70, 1], [72, 1]]],
 ];
 const son = (() => {
-  const VOLUME = 0.8;
+  const VOLUME = MOBILE ? 1.5 : 0.8; // les haut-parleurs de téléphone sont faibles
   let audio = null,
     general,
     musiques,
@@ -46,6 +46,12 @@ const son = (() => {
           action(audio.currentTime + 0.005, ...a);
         } catch (e) {}
     };
+  /* sur iPhone, seul le type « playback » reste audible quand le téléphone est en silencieux */
+  const regleSession = () => {
+    try {
+      if (navigator.audioSession) navigator.audioSession.type = muet ? 'ambient' : 'playback';
+    } catch (e) {}
+  };
   const gainVers = (v, vers) => {
     const g = audio.createGain();
     g.gain.value = v;
@@ -118,6 +124,7 @@ const son = (() => {
   }
   return {
     init() {
+      regleSession();
       try {
         if (!audio) {
           audio = new (window.AudioContext || webkitAudioContext)();
@@ -147,13 +154,21 @@ const son = (() => {
           source.start();
           setTimeout(() => prepareFinal().catch(() => {}), 1500);
         }
-        audio.resume();
+        this.reveille();
       } catch (e) {
         audio = null;
       }
     },
+    /* un appel, un verrouillage ou un changement d'application interrompt le son : à relancer */
+    reveille() {
+      if (audio && audio.state !== 'running') audio.resume().catch(() => {});
+    },
+    endort() {
+      if (audio && audio.state === 'running') audio.suspend().catch(() => {});
+    },
     muet(v) {
       muet = v;
+      if (audio) regleSession();
       if (audio) general.gain.setTargetAtTime(v ? 0 : VOLUME, audio.currentTime, 0.03);
     },
     vent(v, turbo) {
